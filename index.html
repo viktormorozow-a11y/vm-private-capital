@@ -1970,7 +1970,7 @@ html[data-theme="light"] .aktia-kpi,html[data-theme="light"] .aktia-owner-switch
       <div class="eyebrow">CLOUD SYNC</div>
       <div class="shield-row">
         <div class="shield-icon" id="cloudShieldIcon">○</div>
-        <div class="cloud-card-copy"><b id="cloudSidebarTitle">Проверяю облако…</b><div class="muted small" id="cloudSidebarSub">VM Wealth Studio v8.6.7</div></div>
+        <div class="cloud-card-copy"><b id="cloudSidebarTitle">Проверяю облако…</b><div class="muted small" id="cloudSidebarSub">VM Wealth Studio v8.6.8</div></div>
       </div>
       <button class="btn secondary cloud-account-btn" id="cloudAccountBtn">Вход и синхронизация</button>
     </div>
@@ -2485,6 +2485,7 @@ html[data-theme="light"] .aktia-kpi,html[data-theme="light"] .aktia-owner-switch
       <div id="btcAutoDailyStatus" class="note">Серверный снимок BTC ещё не поступал.</div>
       <div class="crypto-hub-kpis" id="cryptoHubKpis"></div>
       <div class="crypto-hub-grid" id="cryptoHubWallets"></div>
+      <section id="cryptoHubLoans" class="panel"></section>
       <div class="panel chart-panel crypto-hub-chart">
         <div class="panel-head"><div><div class="eyebrow">HISTORY · EUR</div><h2>Стоимость BTC-кошельков <button type="button" class="vm-info-btn" data-vm-info="crypto_history" aria-label="Как строится история BTC">?</button></h2><div class="muted small">Сохранённые снимки и исторические оценки каждого портфеля</div></div></div>
         <div style="min-height:250px"><canvas id="cryptoHubChart" height="270"></canvas></div>
@@ -2579,7 +2580,7 @@ html[data-theme="light"] .aktia-kpi,html[data-theme="light"] .aktia-owner-switch
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script>
 
-const APP_VERSION='v8.6.7';
+const APP_VERSION='v8.6.8';
 const BACKUP_SCHEMA_VERSION=2;
 const SUPABASE_URL='https://hlrvwzqwxqmycuttvzbx.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_RBRKa6zqrw7-CW77RW__QQ_vrqebWCp';
@@ -2630,7 +2631,7 @@ function addMonthsToIso(iso,months){
  return localISODate(new Date(y,m-1+months,Math.min(d,lastTargetDay),12));
 }
 const defaultState=()=>({
- portfolios:[],snapshots:[],flows:[],cryptoTransactions:[],nordea:{imports:[]},aktia:{imports:[],transactionImports:[],sourceMap:{}},
+ portfolios:[],snapshots:[],flows:[],cryptoTransactions:[],cryptoLoans:[],nordea:{imports:[]},aktia:{imports:[],transactionImports:[],sourceMap:{}},
  withdrawalRules:[{id:uid(),start:localISODate(new Date()),end:'',monthly:5000,annualIncrease:2}],
  settings:{
   currency:'EUR',
@@ -2674,6 +2675,9 @@ function normalizeState(raw){
    return {...f,flowType:f.flowType||legacyType,transferId:f.transferId||''};
  });
  s.cryptoTransactions=Array.isArray(s.cryptoTransactions)?s.cryptoTransactions:[];
+ s.cryptoLoans=(Array.isArray(s.cryptoLoans)?s.cryptoLoans:[]).filter(loan=>loan&&loan.id&&loan.portfolioId)
+   .map(loan=>({...loan,repayments:[...new Set((Array.isArray(loan.repayments)?loan.repayments:[])
+     .map(key=>String(key).trim().toLowerCase()).filter(key=>/^[a-f0-9]{64}$/.test(key)))]}));
  s.nordea=(s.nordea&&typeof s.nordea==='object')?s.nordea:{imports:[]};
  s.nordea.imports=Array.isArray(s.nordea.imports)?s.nordea.imports:[];
  s.aktia=(s.aktia&&typeof s.aktia==='object')?s.aktia:{imports:[],transactionImports:[],sourceMap:{}};
@@ -2821,7 +2825,7 @@ function setCloudStatus(kind,title,sub=''){
  const icon=q('cloudShieldIcon'),t=q('cloudSidebarTitle'),s=q('cloudSidebarSub'),mode=q('modeStripText');
  if(icon){icon.textContent=kind==='ok'?'✓':kind==='busy'?'↻':kind==='err'?'!':'○';icon.className='shield-icon '+(kind==='ok'?'cloud-ok':kind==='err'?'cloud-err':kind==='busy'?'cloud-busy':'')}
  if(t)t.textContent=title;
- if(s)s.textContent=sub||'VM Wealth Studio v8.6.7';
+ if(s)s.textContent=sub||'VM Wealth Studio v8.6.8';
  if(mode)mode.textContent=cloudUser?'Облако + локальная копия':'Локальная копия';
 }
 function cloudTimeText(){
@@ -3945,12 +3949,12 @@ function cryptoFlowValue(t){
   return explicit>0?explicit:(qty>0&&rate>0?qty*rate:0);
 }
 function cryptoMiningSummary(pid,from='',to=todayISO()){
-  return cryptoTxFor(pid).filter(t=>t.type==='mining'&&(!from||t.date>=from)&&(!to||t.date<=to)).reduce((a,t)=>{
+  return cryptoTxFor(pid).filter(t=>isCryptoMining(t)&&(!from||t.date>=from)&&(!to||t.date<=to)).reduce((a,t)=>{
     a.btc+=Math.abs(Number(t.btc)||0);a.eur+=cryptoFlowValue(t);a.count++;return a;
   },{btc:0,eur:0,count:0});
 }
 function cryptoMiningSummaryStrict(pid,from='',to=todayISO()){
-  return cryptoTxFor(pid).filter(t=>t.type==='mining'&&(!from||t.date>from)&&(!to||t.date<=to)).reduce((a,t)=>{
+  return cryptoTxFor(pid).filter(t=>isCryptoMining(t)&&(!from||t.date>from)&&(!to||t.date<=to)).reduce((a,t)=>{
     a.btc+=Math.abs(Number(t.btc)||0);a.eur+=cryptoFlowValue(t);a.count++;return a;
   },{btc:0,eur:0,count:0});
 }
@@ -4522,7 +4526,7 @@ function renderDashboard(){
           <button class="mini-action" data-snap="${p.id}" title="Обновить Nordea investments">＋</button>
           <button class="mini-action" data-snap="${nordeaCashPortfolio()?.id||''}" title="Обновить Nordea cash">€</button>
         </div>`
-     : `<div class="table-actions"><button class="mini-action" data-editport="${p.id}" title="Редактировать">✎</button><button class="mini-action" data-snap="${p.id}" title="Новая оценка">＋</button></div>`;
+     : `<div class="table-actions"><button class="mini-action" data-editport="${p.id}" title="Редактировать">✎</button><button class="mini-action" data-snap="${p.id}" title="Новая оценка">＋</button>${isCrypto?'<button class="btn secondary compact" type="button" data-open-btc-loans>Займы</button>':''}</div>`;
 
    body.insertAdjacentHTML('beforeend',`<tr class="${isCrypto?'crypto-summary-row':''}">
     <td>${nameHtml}</td>
@@ -4530,6 +4534,9 @@ function renderDashboard(){
     <td>${money(r.end)}</td><td>${ytdProfit}</td>
     <td>${ytdPct}</td><td>${allPct}</td><td>${pct(share)}</td>
     <td>${actions}</td></tr>`);
+ });
+ body.querySelectorAll('[data-open-btc-loans]').forEach(button=>button.onclick=()=>{
+   switchView('crypto');q('cryptoHubLoans')?.scrollIntoView({block:'start'});
  });
  body.querySelectorAll('[data-editport]').forEach(b=>b.addEventListener('click',()=>openPortfolioModal(b.dataset.editport)));
  body.querySelectorAll('[data-snap]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.snap)openSnapshotModal(null,b.dataset.snap)}));
@@ -4793,7 +4800,7 @@ function cryptoStats(pid){
   for(const t of tx){
     const qty=Math.abs(Number(t.btc)||0),rate=Number(t.eurRate)||0,val=Number(t.eurValue)||qty*rate;
     if(t.type==='mining'){
-      btc+=qty;basis+=val;miningIncome+=val;
+      btc+=qty;basis+=val;if(isCryptoMining(t))miningIncome+=val;
     }else if(t.type==='purchase'){
       btc+=qty;basis+=val;purchases+=val;
     }else if(t.type==='transfer_in'){
@@ -4813,7 +4820,110 @@ function cryptoStats(pid){
   const investmentPnl=currentValue-basis;
   return {tx,btc,basis,miningIncome,purchases,currentValue,currentRate,investmentPnl,realizedTransferBasis};
 }
-function cryptoTypeLabel(t){
+function btcLoanSats(value){
+  const btc=Number(String(value??'').trim().replace(',','.')),sats=Math.round(btc*1e8);
+  return btc>0&&Number.isSafeInteger(sats)&&Math.abs(btc-sats/1e8)<1e-12?sats:0;
+}
+function btcLoanText(sats){return (sats/1e8).toFixed(8)+' BTC'}
+function btcLoanTxKey(t){return String(t.txid||'').trim().toLowerCase()}
+function btcLoanForRepayment(t){
+  if(t.type!=='mining'&&t.type!=='transfer_in')return null;
+  const key=btcLoanTxKey(t);
+  return key?(state.cryptoLoans.find(loan=>loan.portfolioId===t.portfolioId&&loan.repayments.includes(key))||null):null;
+}
+function isCryptoMining(t){return t.type==='mining'&&!btcLoanForRepayment(t)}
+function btcLoanConfirmedIncoming(t){
+  return (t.type==='mining'||t.type==='transfer_in')&&t.confirmed===true
+    &&/^[a-f0-9]{64}$/.test(btcLoanTxKey(t))&&btcLoanSats(t.btc)>0;
+}
+function btcLoanPayments(loan){
+  const transactions=new Map(cryptoTxFor(loan.portfolioId)
+    .filter(btcLoanConfirmedIncoming).map(t=>[btcLoanTxKey(t),t]));
+  return loan.repayments.map(key=>transactions.get(key)).filter(t=>t&&t.date>=loan.issuedDate)
+    .sort((a,b)=>a.date.localeCompare(b.date));
+}
+function renderBtcLoans(host){
+  if(!host)return;
+  host.innerHTML=`<div class="panel-head"><h2>Выданные BTC-займы</h2>
+    <button class="btn primary compact" type="button" data-btc-loan-add>+ Займ</button></div>
+    ${state.cryptoLoans.length?state.cryptoLoans.map(loan=>{
+      const wallet=state.portfolios.find(p=>p.id===loan.portfolioId);
+      const payments=btcLoanPayments(loan);
+      const paid=payments.reduce((sum,t)=>sum+btcLoanSats(t.btc),0);
+      const nominal=Math.max(0,loan.principalSats-paid);
+      const missing=loan.repayments.length-payments.length;
+      const terms=Array.isArray(loan.installments)?loan.installments:[];
+      return `<div class="panel"><div class="panel-head"><div><h3>${esc(loan.label)}</h3>
+        <div class="muted small">${wallet?btcOwnerText(wallet):'Кошелёк недоступен'} · Выдан ${formatDate(loan.issuedDate)}${loan.dueDate?' · Срок '+formatDate(loan.dueDate):''}</div></div>
+        <button class="btn secondary compact" type="button" data-btc-loan-payment="${esc(loan.id)}" ${wallet?'':'disabled'}>Записать возврат</button></div>
+        <div class="mobile-detail-grid">
+          <div class="mobile-mini-stat"><span>Выдано</span><b>${btcLoanText(loan.principalSats)}</b></div>
+          <div class="mobile-mini-stat"><span>Вернули</span><b>${payments.length?btcLoanText(paid):'Нет записей'}</b></div>
+          <div class="mobile-mini-stat"><span>Остаток от выданных BTC</span><b>${missing?'—':btcLoanText(nominal)}</b></div>
+        </div>
+        ${terms.length?`<p class="muted small">Минимум по каждой части на момент возврата по курсу Kraken.
+          ${terms.map((part,index)=>`Часть ${index+1} — ${btcLoanText(part.sats)} и не менее ${esc(Number(part.eur).toLocaleString('ru-RU',{style:'currency',currency:'EUR'}))}.`).join(' ')}
+          Остаток выше показывает разницу в BTC без доплаты по минимуму EUR.</p>
+          ${loan.earlyDemandDate?`<p class="muted small">Первую часть можно потребовать с ${formatDate(loan.earlyDemandDate)}. Срок после получения письменного требования — ${Number(loan.earlyDemandDays)} календарных дней.</p>`:''}`:''}
+        ${missing?`<p class="muted small">Связанные платежи без подтверждённой записи в кошельке: ${missing}.</p>`:''}
+        ${loan.repayments.length?`<details><summary>История возвратов</summary><ul>${loan.repayments.map(key=>{
+          const t=payments.find(candidate=>btcLoanTxKey(candidate)===key);
+          return `<li>${t?formatDate(t.date)+' · '+btcLoanText(btcLoanSats(t.btc)):'Ожидает подтверждённой записи'} · <span title="${esc(key)}">${esc(key.slice(0,12))}…</span> <button class="btn secondary compact" type="button" data-btc-loan-unlink="${esc(loan.id)}" data-tx-key="${esc(key)}">Отвязать</button></li>`;
+        }).join('')}</ul></details>`:''}</div>`;
+    }).join(''):'<p class="muted small">Займы пока не добавлены.</p>'}`;
+  host.querySelector('[data-btc-loan-add]').onclick=openBtcLoanModal;
+  host.querySelectorAll('[data-btc-loan-payment]').forEach(button=>button.onclick=()=>openBtcLoanPayment(button.dataset.btcLoanPayment));
+  host.querySelectorAll('[data-btc-loan-unlink]').forEach(button=>button.onclick=()=>{
+    const loan=state.cryptoLoans.find(item=>item.id===button.dataset.btcLoanUnlink);
+    if(!loan)return;
+    loan.repayments=loan.repayments.filter(key=>key!==button.dataset.txKey);
+    saveState();
+    toast('Привязка возврата снята');
+  });
+}
+function openBtcLoanModal(){
+  const wallets=state.portfolios.filter(p=>p.type==='Крипто');
+  if(!wallets.length)return toast('Сначала добавьте криптокошелёк');
+  openModal('Выданный BTC-займ',`<form id="btcLoanForm" class="form-grid">
+    <label>Кошелёк<select id="loanWallet">${wallets.map(p=>`<option value="${esc(p.id)}">${esc(p.name)} · ${btcOwnerText(p)}</option>`).join('')}</select></label>
+    <label>Название<input id="loanLabel" required></label>
+    <label>Дата выдачи${dateControl('loanIssued',todayISO())}</label>
+    <label>Срок возврата${dateControl('loanDue','')}</label>
+    <label>Выдано BTC<input id="loanPrincipal" inputmode="decimal" required></label>
+    <div class="modal-actions"><button class="btn primary" type="submit">Сохранить займ</button></div></form>`,'BTC');
+  q('btcLoanForm').onsubmit=event=>{
+    event.preventDefault();
+    const portfolioId=q('loanWallet').value,label=q('loanLabel').value.trim(),issuedDate=parseDate(q('loanIssued').value);
+    const dueText=q('loanDue').value.trim().replace(/^[—–-]$/,''),dueDate=dueText?parseDate(dueText):'';
+    const principalSats=btcLoanSats(q('loanPrincipal').value);
+    if(!label||!issuedDate||!principalSats||(dueText&&(!dueDate||dueDate<issuedDate)))return toast('Проверьте название, даты и сумму BTC');
+    if(!state.portfolios.some(p=>p.id===portfolioId&&p.type==='Крипто'))return toast('Кошелёк недоступен');
+    state.cryptoLoans.push({id:uid(),portfolioId,label,issuedDate,dueDate,principalSats,repayments:[]});
+    closeModal();saveState();toast('Займ добавлен');
+  };
+}
+function openBtcLoanPayment(id){
+  const loan=state.cryptoLoans.find(item=>item.id===id);
+  if(!loan)return;
+  const eligible=(t,activeLoan)=>btcLoanConfirmedIncoming(t)&&t.date>=activeLoan.issuedDate&&!btcLoanForRepayment(t);
+  const candidates=[...new Map(cryptoTxFor(loan.portfolioId).filter(t=>eligible(t,loan))
+    .map(t=>[btcLoanTxKey(t),t])).values()].reverse();
+  if(!candidates.length)return toast('В кошельке нет доступных подтверждённых поступлений. Проверьте синхронизацию.');
+  openModal('Записать возврат',`<form id="btcLoanPaymentForm" class="form-grid">
+    <p class="muted small">${esc(loan.label)}. Выберите подтверждённое поступление от заёмщика.</p>
+    <label>Транзакция<select id="loanPaymentTx">${candidates.map(t=>`<option value="${esc(btcLoanTxKey(t))}">${formatDate(t.date)} · ${btcLoanText(btcLoanSats(t.btc))} · ${esc(btcLoanTxKey(t).slice(0,16))}…</option>`).join('')}</select></label>
+    <div class="modal-actions"><button class="btn primary" type="submit">Записать возврат</button></div></form>`,'BTC');
+  q('btcLoanPaymentForm').onsubmit=event=>{
+    event.preventDefault();
+    const current=state.cryptoLoans.find(item=>item.id===id);
+    const key=q('loanPaymentTx').value;
+    if(!current||!cryptoTxFor(current.portfolioId).some(t=>btcLoanTxKey(t)===key&&eligible(t,current)))return toast('Транзакция уже привязана или недоступна');
+    current.repayments.push(key);
+    closeModal();saveState();toast('Возврат записан');
+  };
+}
+function cryptoTypeLabel(t,transaction){
+  if(transaction&&btcLoanForRepayment(transaction))return "Возврат займа";
   return {mining:'Майнинг',purchase:'Покупка',transfer_in:'Перевод вход',transfer_out:'Перевод выход'}[t]||t;
 }
 function openCryptoTransactionModal(pid){
@@ -4906,6 +5016,7 @@ function renderCryptoHub(){
  box.querySelectorAll('[data-crypto-wallet-sync]').forEach(b=>b.addEventListener('click',()=>syncRecentBtcLedgerForWallet({portfolioId:b.dataset.cryptoWalletSync})));
  box.querySelectorAll('[data-crypto-tx]').forEach(b=>b.addEventListener('click',()=>openCryptoTransactionModal(b.dataset.cryptoTx)));
  }
+ renderBtcLoans(q('cryptoHubLoans'));
  const priceButton=q('btcPriceBackfillBtn');
  const nPending=(state.cryptoTransactions||[]).filter(t=>wallets.some(p=>p.id===t.portfolioId)&&t.confirmed!==false&&!(Number(t.eurRate)>0)).length;
  if(priceButton){
@@ -4917,7 +5028,7 @@ function renderCryptoHub(){
    fxStatus.textContent=nPending?`${nPending} операций ожидают исторический курс BTC/EUR. При сбое можно повторить загрузку. ${btcPriceBackfillLastError?'Последняя ошибка: '+btcPriceBackfillLastError:''}`:'Историческая стоимость сохранённых подтверждённых операций рассчитана (там, где есть время блока).';
  }
  const transactions=q('cryptoHubTransactions');if(transactions){const set=new Set(wallets.map(p=>p.id));const tx=(state.cryptoTransactions||[]).filter(t=>set.has(t.portfolioId)).slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||(Number(b.blockchainTimestamp||0)-Number(a.blockchainTimestamp||0))||String(b.updatedAt||'').localeCompare(String(a.updatedAt||''))).slice(0,35);
- transactions.innerHTML=tx.length?tx.map(t=>{const p=wallets.find(x=>x.id===t.portfolioId),v=Number(t.btc||0);return `<tr><td>${formatDate(t.date)}${Number(t.blockchainTimestamp)>0?`<span class="muted small" title="Время подтверждённого блока по Финляндии"> · ${btcFinlandBlockTime(t.blockchainTimestamp)}</span>`:''}</td><td>${esc(p?btcOwnerText(p):'—')}</td><td>${esc(cryptoTypeLabel(t.type))}</td><td>${v.toFixed(8)}</td><td>${Number(t.eurRate||0)>0?`<span title="${esc(t.pricingSource||'Исторический BTC/EUR')} · справочная рыночная оценка">${money(Number(t.eurValue)||0)}</span>`:'—'}</td><td>${t.confirmed===false?'Ожидает подтверждения':Number(t.eurRate||0)>0?'Подтверждена':'Подтверждена · курс уточняется'}</td></tr>`}).join(''):'<tr><td colspan="6">Транзакции ещё не загружены. Нажми «Сверить транзакции» или дождись серверной проверки.</td></tr>';
+ transactions.innerHTML=tx.length?tx.map(t=>{const p=wallets.find(x=>x.id===t.portfolioId),v=Number(t.btc||0);return `<tr><td>${formatDate(t.date)}${Number(t.blockchainTimestamp)>0?`<span class="muted small" title="Время подтверждённого блока по Финляндии"> · ${btcFinlandBlockTime(t.blockchainTimestamp)}</span>`:''}</td><td>${esc(p?btcOwnerText(p):'—')}</td><td>${esc(cryptoTypeLabel(t.type,t))}</td><td>${v.toFixed(8)}</td><td>${Number(t.eurRate||0)>0?`<span title="${esc(t.pricingSource||'Исторический BTC/EUR')} · справочная рыночная оценка">${money(Number(t.eurValue)||0)}</span>`:'—'}</td><td>${t.confirmed===false?'Ожидает подтверждения':Number(t.eurRate||0)>0?'Подтверждена':'Подтверждена · курс уточняется'}</td></tr>`}).join(''):'<tr><td colspan="6">Транзакции ещё не загружены. Нажми «Сверить транзакции» или дождись серверной проверки.</td></tr>';
  }
  renderSourceForecastPanel('btc');
  const chart=q('cryptoHubChart');if(chart&&currentView==='crypto'){
@@ -6054,7 +6165,7 @@ function vmHistoricalWindowCards(model,cls='vm-history-windows'){
 }
 function vmHistoricalMiningRate(wallet,months=6){
  if(!wallet)return{monthly:0,observed:false,count:0};
- const tx=cryptoTxFor(wallet.id).filter(t=>t.type==='mining'&&Number(t.btc)>0).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+ const tx=cryptoTxFor(wallet.id).filter(t=>isCryptoMining(t)&&Number(t.btc)>0).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
  if(tx.length<3)return{monthly:0,observed:false,count:tx.length};
  const end=todayISO(),from=addMonthsToIso(end,-months),recent=tx.filter(t=>t.date>=from&&t.date<=end);
  if(tx.at(-1).date<addMonthsToIso(end,-2))return{monthly:0,observed:false,count:0};
@@ -6159,8 +6270,8 @@ function analyticsFlowSummary(entity,from,to){
     let add=0,out=0,income=0,fees=0,miningBtc=0;
     tx.forEach(t=>{
       const v=cryptoFlowValue(t);
-      if(t.type==='mining'){income+=v;miningBtc+=Math.abs(Number(t.btc)||0)}
-      else if(t.type==='purchase'||t.type==='transfer_in')add+=v;
+      if(isCryptoMining(t)){income+=v;miningBtc+=Math.abs(Number(t.btc)||0)}
+      else if(t.type==='purchase'||t.type==='transfer_in'||btcLoanForRepayment(t))add+=v;
       else if(t.type==='transfer_out')out+=v;
     });
     return{add,out,income,fees,count:tx.length,miningBtc};
@@ -6620,7 +6731,7 @@ function excelReport(){
  const sheet=(name,table)=>`<Worksheet ss:Name="${xmlEsc(name)}"><Table>${table.map(row=>`<Row>${row.map(c=>`<Cell><Data ss:Type="${typeof c==='number'?'Number':'String'}">${xmlEsc(c)}</Data></Cell>`).join('')}</Row>`).join('')}</Table></Worksheet>`;
  const summary=[['Capital Studio — Summary'],['Дата отчёта',formatDate(todayISO())],['Возраст по году рождения',ageTextForIso(todayISO())],['Общий капитал',now],['Результат YTD',ytd.profit],['YTD %',ytd.pct??''],[],['Портфель','Владелец','Стоимость','YTD EUR','YTD %','Доля %'],...rows.map(({p,r,share})=>[p.name,p.owner==='oy'?'VMPC Oy':'Personal',r.end,r.sufficient?r.profit:'',r.sufficient&&r.pct!==null?r.pct:'',share])];
  const hist=[['Дата','Возраст','Портфель','Тип','Сумма','Комментарий'],...historyRows().map(x=>[formatDate(x.date),ageTextForIso(x.date),portfolioName(x.portfolioId),x.kind,x.amount,x.comment||''])];
- const crypto=[['Дата','Портфель','Тип','BTC','BTC/EUR','Стоимость EUR','TXID','Confirmed','Pricing','Источник'],...(state.cryptoTransactions||[]).slice().sort((a,b)=>String(a.date).localeCompare(String(b.date))).map(x=>[formatDate(x.date),portfolioName(x.portfolioId),cryptoTypeLabel(x.type),Number(x.btc||0),Number(x.eurRate||0),Number(x.eurValue||0),x.txid||'',x.confirmed!==false?'yes':'no',x.pricingStatus||'',x.source||''])];
+ const crypto=[['Дата','Портфель','Тип','BTC','BTC/EUR','Стоимость EUR','TXID','Confirmed','Pricing','Источник'],...(state.cryptoTransactions||[]).slice().sort((a,b)=>String(a.date).localeCompare(String(b.date))).map(x=>[formatDate(x.date),portfolioName(x.portfolioId),cryptoTypeLabel(x.type,x),Number(x.btc||0),Number(x.eurRate||0),Number(x.eurValue||0),x.txid||'',x.confirmed!==false?'yes':'no',x.pricingStatus||'',x.source||''])];
  const xml=`<?xml version="1.0"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">${sheet('Summary',summary)}${sheet('History',hist)}${sheet('Crypto Transactions',crypto)}</Workbook>`;downloadBlob(new Blob([xml],{type:'application/vnd.ms-excel'}),`Capital_Studio_Report_${todayISO()}.xls`);toast('Excel XML отчёт готов')
 }
 function pdfReport(){
@@ -6838,7 +6949,10 @@ function renderMobileCrypto(){
  <div class="mobile-callout">Вне расчёта — портфель виден здесь, но не влияет на общий капитал и финансовые прогнозы.</div></div>`;
  el.querySelectorAll('[data-mobile-crypto-role]').forEach(b=>b.onchange=()=>setCryptoCalculationRole(b.dataset.mobileCryptoRole,b.checked));
  el.querySelectorAll('[data-mobile-crypto-sync]').forEach(b=>b.onclick=()=>(async()=>{await syncBtcWalletBalanceFast({portfolioId:b.dataset.mobileCryptoSync});await syncRecentBtcLedgerForWallet({portfolioId:b.dataset.mobileCryptoSync})})());
- const forecastHost=document.createElement('section');forecastHost.className='vm-source-forecast';el.querySelector('.mobile-stack')?.appendChild(forecastHost);renderSourceForecastPanel('btc',forecastHost,true);
+ const loanHost=document.createElement('section');loanHost.className='mobile-card';
+ const forecastHost=document.createElement('section');forecastHost.className='vm-source-forecast';
+ el.querySelector('.mobile-stack')?.append(loanHost,forecastHost);
+ renderBtcLoans(loanHost);renderSourceForecastPanel('btc',forecastHost,true);
 }
 function enhanceMobileBankHelp(view){
  const container=q('mobile-view-'+view);if(!container)return;
