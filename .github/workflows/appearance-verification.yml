@@ -1,0 +1,89 @@
+name: Isolated appearance verification
+on:
+  push:
+    branches:
+      - verification/five-themes-2026-12-20
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install test dependencies only
+        run: |
+          npm install --no-save playwright @electric-sql/pglite
+          npx playwright install --with-deps chromium
+      - name: Run existing and appearance tests
+        run: node --test tests/five-theme.test.cjs
+      - name: Browser verification with all external requests blocked
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/appearance-server.log 2>&1 &
+          cat > browser-verification.cjs <<'EOF'
+          const {chromium,devices}=require('playwright');
+          const assert=require('node:assert/strict');
+          const fs=require('node:fs');
+          const isVM=fs.readFileSync('index.html','utf8').includes('vmFiveThemeScript');
+          const themes=isVM?['dark','light','aurora','ice','emerald']:['classic-dark','classic-light','aurora','ice','emerald'];
+          (async()=>{
+            const browser=await chromium.launch({headless:true});
+            try{
+              for(const size of [320,390,1440]){
+                const options=size<600?{...devices['iPhone 13'],viewport:{width:size,height:844},screen:{width:size,height:844}}:{viewport:{width:size,height:900}};
+                const context=await browser.newContext({...options,serviceWorkers:'block'});
+                await context.route('**/*',route=>route.request().url().startsWith('http://127.0.0.1:8765/')?route.continue():route.abort());
+                const page=await context.newPage();
+                const reveal=async()=>{
+                  await page.goto('http://127.0.0.1:8765/index.html',{waitUntil:'load'});
+                  if(isVM){
+                    await page.evaluate(()=>{if(typeof unlockApp==='function')unlockApp();});
+                  }else{
+                    await page.evaluate(()=>{document.querySelector('#auth').hidden=true;document.querySelector('#app').hidden=false;document.querySelector('#overview').hidden=false;});
+                  }
+                };
+                await reveal();
+                const id=isVM?(size<600?'#vmMobileThemeSelect':'#vmThemeSelect'):'#mf-glass-palette';
+                const select=page.locator(id);
+                await select.waitFor({state:'visible',timeout:15000});
+                assert.deepEqual(await select.locator('option').evaluateAll(nodes=>nodes.map(o=>o.value)),themes);
+                const colors=[];
+                for(const theme of themes){
+                  await select.selectOption(theme);
+                  await page.waitForTimeout(100);
+                  const snapshot=await page.evaluate(({isVM,theme,id})=>{
+                    const root=document.documentElement,body=document.body;
+                    const el=document.querySelector(id),r=el.getBoundingClientRect();
+                    const colorTarget=isVM&&body.classList.contains('phone-mode')?document.querySelector('.mobile-app'):body;
+                    return {selected:el.value,palette:isVM?root.dataset.vmGlass:body.dataset.mfPalette,light:isVM?root.dataset.theme==='light':body.classList.contains('mf-overview-light'),left:r.left,right:r.right,w:innerWidth,background:getComputedStyle(colorTarget).backgroundImage,display:getComputedStyle(el).display};
+                  },{isVM,theme,id});
+                  assert.equal(snapshot.selected,theme);
+                  assert.equal(snapshot.palette,themes.slice(2).includes(theme)?theme:undefined);
+                  assert.equal(snapshot.light,theme===themes[1]);
+                  assert.ok(snapshot.left>=-1&&snapshot.right<=snapshot.w+1,'selector fits viewport '+JSON.stringify(snapshot));
+                  if(themes.slice(2).includes(theme))colors.push(snapshot.background);
+                  assert.notEqual(snapshot.display,'none');
+                }
+                assert.equal(new Set(colors).size,3);
+                await reveal();await select.waitFor({state:'visible'});
+                assert.equal(await select.inputValue(),'emerald');
+                if(isVM&&size<600){
+                  await page.locator('#mobileFullModeBtn').click();
+                  await page.locator('#vmThemeSelect').waitFor({state:'visible'});
+                  assert.equal(await page.locator('#vmThemeSelect').inputValue(),'emerald');
+                  await page.locator('#vmThemeSelect').selectOption('aurora');
+                  assert.equal(await page.locator('#vmMobileThemeSelect').inputValue(),'aurora');
+                }
+                await page.screenshot({path:'/tmp/appearance-'+size+'.png'});
+                console.log('PASS '+size+'px: five choices, distinct palettes, viewport, reload, synchronization');
+                await context.close();
+              }
+            }finally{await browser.close()}
+          })().catch(e=>{console.error(e);process.exit(1)});
+          EOF
+          node browser-verification.cjs
