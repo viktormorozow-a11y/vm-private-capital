@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Cache-Control" content="no-store">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; connect-src https://hlrvwzqwxqmycuttvzbx.supabase.co; frame-src 'self' blob: data:; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>AI Projects · Private Wealth Studio</title>
+<style>
+:root{color-scheme:dark;--bg:#070a11;--panel:#111723;--text:#f3f6fb;--muted:#a9b5c7;--line:#273246;--accent:#9ed0ff;--gold:#f0c878}
+*{box-sizing:border-box}html,body{height:100%;margin:0}body{display:flex;flex-direction:column;background:radial-gradient(ellipse at 70% 0,#111d31,#070a11 65%);color:var(--text);font:15px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}button,input,a{font:inherit}button,a{color:inherit}button:disabled{opacity:.5;cursor:wait}a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px clamp(12px,3vw,26px);border-bottom:1px solid var(--line);background:#101724;flex-wrap:wrap}header a{text-decoration:none}.identity{display:flex;align-items:center;gap:10px;font-weight:700}.mark{display:grid;place-items:center;width:34px;height:34px;border:1px solid #6e5c37;border-radius:10px;color:var(--gold);font-size:12px}.identity small{display:block;color:var(--muted);font-weight:400;font-size:11px}.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.button{border:1px solid var(--line);border-radius:8px;padding:8px 12px;background:#171e2b;color:var(--text);text-decoration:none;cursor:pointer;white-space:nowrap}.button:hover{border-color:var(--accent)}.primary{background:#9ed0ff;color:#09111e;border-color:#9ed0ff;font-weight:700}.state{display:grid;place-items:center;flex:1;padding:20px;overflow:auto}.card{width:min(100%,410px);background:#111723;border:1px solid var(--line);border-radius:18px;padding:25px;box-shadow:0 12px 50px #0005}.card h1{font-size:22px;margin:0 0 10px}.muted{color:var(--muted);margin:0 0 14px}.form{display:grid;gap:12px}.form label{display:grid;gap:5px;font-size:13px;font-weight:600}.form input{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:#0a101a;color:var(--text);font-size:16px}.form input:focus{border-color:var(--accent)}.status{font-size:12px;color:var(--muted);padding:4px 14px;min-height:26px;border-bottom:1px solid var(--line)}.dashboard{width:100%;flex:1;border:0;min-height:0;background:#0b101a}.hidden,[hidden]{display:none!important}.error{color:#ffabb2}.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}@media(max-width:550px){header{padding:10px 12px}.identity{font-size:14px}.actions{gap:5px}.button{padding:7px 9px;font-size:12px}.card{padding:20px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="identity"><span class="mark">VM</span><div>AI Projects<small>Private Wealth Studio</small></div></div>
+ <nav class="actions" aria-label="Навигация">
+  <a class="button" href="./" target="_top">Wealth Studio</a>
+  <a class="button" href="./ai-projects.html" target="_blank" rel="noopener noreferrer" id="openSeparate" hidden>Открыть отдельно</a>
+  <button class="button" id="refresh" type="button" hidden>Обновить</button>
+ </nav>
+</header>
+<div class="status" id="status" role="status" aria-live="polite">Проверяю доступ…</div>
+<main class="state" id="state">
+ <section class="card">
+  <h1 id="heading">AI Projects</h1>
+  <p class="muted" id="message">Проверяю текущую авторизацию.</p>
+  <form id="login" class="form" hidden>
+   <label>E-mail<input id="email" type="email" autocomplete="username" required></label>
+   <label>Пароль<input id="password" type="password" autocomplete="current-password" required></label>
+   <button class="button primary" id="signIn" type="submit">Войти</button>
+  </form>
+  <div class="row"><button id="retry" type="button" class="button" hidden>Повторить</button><button id="changeAccount" type="button" class="button" hidden>Сменить аккаунт</button></div>
+ </section>
+</main>
+<iframe class="dashboard" id="dashboard" title="Панель проектов AI Memory" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-downloads" referrerpolicy="no-referrer" hidden></iframe>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2"></script>
+<script>
+(() => {
+ 'use strict';
+ const url='https://hlrvwzqwxqmycuttvzbx.supabase.co';
+ const key='sb_publishable_RBRKa6zqrw7-CW77RW__QQ_vrqebWCp';
+ const el=id=>document.getElementById(id);
+ const frame=el('dashboard'), embedded=window.self!==window.top;
+ const client=window.supabase?.createClient(url,key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+ let generation=0, loginPending=false;
+ el('openSeparate').hidden=!embedded;
+ function clearFrame(){
+  frame.hidden=true;frame.removeAttribute('srcdoc');el('refresh').hidden=true;el('state').hidden=false;
+ }
+ function show(heading,message,{login=false,retry=false,change=false,error=false}={}){
+  clearFrame();el('heading').textContent=heading;el('message').textContent=message;
+  el('message').classList.toggle('error',error);el('login').hidden=!login;el('retry').hidden=!retry;
+  el('changeAccount').hidden=!change;el('status').textContent=heading;
+ }
+ const childCsp='<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data:; connect-src \'none\'; object-src \'none\'; base-uri \'none\'; form-action \'none\'">';
+ async function loadDashboard(){
+  const token=++generation;
+  show('Проверяю доступ','Загружаю панель из защищённого хранилища.');
+  if(!client){show('Нет соединения','Библиотека авторизации не загрузилась.',{retry:true,error:true});return;}
+  try{
+   const {data:sessionResult,error:sessionError}=await client.auth.getSession();
+   if(token!==generation)return;
+   if(sessionError)throw sessionError;
+   if(!sessionResult.session){show('Вход в AI Projects','Войди с учётной записью Wealth Studio.'+(embedded?' Если встроенный вход не работает, открой страницу отдельно.':''),{login:true});return;}
+   const {data:userResult,error:userError}=await client.auth.getUser();
+   if(token!==generation)return;
+   if(userError||!userResult.user){show('Требуется вход','Сессия истекла или не подтверждена.',{login:true,retry:true,error:true});return;}
+   const {data,error}=await client.from('ai_project_dashboard').select('html,updated_at,source_sha256').eq('owner_id',userResult.user.id).maybeSingle();
+   if(token!==generation)return;
+   if(error)throw error;
+   if(!data){show('Доступ закрыт','Эта учётная запись не имеет разрешения на AI Projects.',{change:true});return;}
+   if(typeof data.html!=='string'||!/^<!doctype html>/i.test(data.html)||!/<head(?:\s[^>]*)?>/i.test(data.html))throw new Error('Invalid dashboard');
+   const bytes=new TextEncoder().encode(data.html);
+   const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))).map(x=>x.toString(16).padStart(2,'0')).join('');
+   if(token!==generation)return;
+   if(hash!==data.source_sha256)throw new Error('Dashboard checksum mismatch');
+   frame.srcdoc=data.html.replace(/<head(?:\s[^>]*)?>/i,m=>m+childCsp);
+   frame.hidden=false;el('state').hidden=true;el('refresh').hidden=false;
+   const updated=new Date(data.updated_at);
+   el('status').textContent='Защищённое подключение · обновлено '+(Number.isNaN(updated.getTime())?'—':updated.toLocaleString('ru-RU',{timeZone:'Europe/Helsinki'}))+' (Хельсинки)';
+  }catch(e){if(token===generation)show('Не удалось загрузить панель','Повтори попытку. Данные не сохранены в браузерном кеше.',{retry:true,error:true});}
+ }
+ el('login').addEventListener('submit',async e=>{
+  e.preventDefault();if(!client||loginPending)return;
+  loginPending=true;el('signIn').disabled=true;
+  try{
+   const {error}=await client.auth.signInWithPassword({email:el('email').value.trim(),password:el('password').value});
+   el('password').value='';
+   if(error){show('Вход не выполнен','Проверь e-mail и пароль.',{login:true,error:true});return;}
+   await loadDashboard();
+  }catch(e){show('Вход не выполнен','Проверь подключение и повтори вход.',{login:true,error:true});}
+  finally{loginPending=false;el('signIn').disabled=false;el('password').value='';}
+ });
+ el('retry').addEventListener('click',loadDashboard);el('refresh').addEventListener('click',loadDashboard);
+ el('changeAccount').addEventListener('click',async()=>{
+  generation++;clearFrame();try{await client.auth.signOut({scope:'local'});await loadDashboard();}catch(e){show('Не удалось выйти','Повтори попытку.',{change:true,error:true});}
+ });
+ if(client)client.auth.onAuthStateChange((event)=>{
+  if(event==='SIGNED_OUT'){generation++;clearFrame();}
+  if(event==='SIGNED_OUT'||event==='SIGNED_IN'||event==='USER_UPDATED')setTimeout(()=>{if(!loginPending)loadDashboard();},0);
+ });
+ window.addEventListener('pagehide',()=>{generation++;clearFrame();});
+ window.addEventListener('pageshow',e=>{if(e.persisted)loadDashboard();});
+ loadDashboard();
+})();
+</script>
+</body>
+</html>
