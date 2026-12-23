@@ -19,6 +19,14 @@ html[data-theme=aurora],html[data-theme=ice],html[data-theme=emerald]{--bg:#0b12
 html[data-theme=ice]{--bg:#0b1828;--bg2:#122238;--panel:#1a2e45;--panel2:#223c57;--accent:#a8cdff;--accent-strong:#b7e5ff;--glow-a:#254c7e;--glow-b:#17545c;--glow-c:#222c4c;--sa:rgba(42,72,103,.83);--sb:rgba(22,42,61,.87);--ia:rgba(32,57,79,.90);--ib:rgba(15,32,48,.90)}
 html[data-theme=emerald]{--bg:#0b191b;--bg2:#13292a;--panel:#1a3433;--panel2:#23423d;--accent:#a0e8c2;--accent-strong:#b7f4d8;--glow-a:#21594f;--glow-b:#265239;--glow-c:#293e52;--sa:rgba(41,77,69,.83);--sb:rgba(21,42,43,.87);--ia:rgba(31,60,54,.90);--ib:rgba(15,33,35,.90)}
 body{background:var(--bgpattern)}header{background:var(--side);border-color:var(--line)}.mark{border-color:var(--accent);color:var(--accent)}.button{background:var(--panel2);border-color:var(--line2);border-radius:11px}.primary{background:var(--accent);color:var(--bg);border-color:var(--accent)}html[data-theme=light] .primary{color:white}.card{background:var(--surface);border-color:var(--line);box-shadow:var(--shadow)}.form input{background:var(--bg);border-color:var(--line2)}.status{background:var(--panel);border-color:var(--line)}.dashboard{background:var(--bg)}.error{color:var(--bad)}
+.decision-inbox{flex:1;overflow:auto;padding:clamp(16px,4vw,36px);width:100%;max-width:980px;margin:0 auto}
+.decision-inbox[hidden]{display:none}.decision-inbox h1{font-size:clamp(24px,4vw,34px);margin:0 0 8px}
+.decision-card{margin:14px 0;padding:20px;border:1px solid var(--line);border-radius:16px;background:var(--surface);box-shadow:var(--shadow)}
+.decision-card h2{margin:0 0 8px;font-size:19px}.decision-card p{color:var(--muted);margin:6px 0}
+.decision-card .decision-result{font-weight:650;color:var(--accent)}
+.decision-actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:16px}
+.decision-actions select{font:inherit;max-width:100%;min-height:44px;background:var(--panel2);color:var(--text);border:1px solid var(--line2);border-radius:9px;padding:8px 12px}
+.decision-actions button{min-height:44px}.actions button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
 </style>
 </head>
 <body>
@@ -27,6 +35,9 @@ body{background:var(--bgpattern)}header{background:var(--side);border-color:var(
  <nav class="actions" aria-label="Навигация">
   <a class="button" href="./" target="_top">Wealth Studio</a>
   <a class="button" href="./ai-projects.html" target="_blank" rel="noopener noreferrer" id="openSeparate" hidden>Открыть отдельно</a>
+  <select id="themeChoice" class="button" aria-label="Тема" hidden><option value="dark">Dark</option><option value="light">Light</option><option value="aurora">Aurora</option><option value="ice">Ice</option><option value="emerald">Emerald</option></select>
+  <button class="button" id="decisionsTab" type="button" hidden>Мои решения</button>
+  <button class="button" id="projectsTab" type="button" hidden>Все проекты</button>
   <button class="button" id="refresh" type="button" hidden>Обновить</button>
  </nav>
 </header>
@@ -43,6 +54,9 @@ body{background:var(--bgpattern)}header{background:var(--side);border-color:var(
   <div class="row"><button id="retry" type="button" class="button" hidden>Повторить</button><button id="changeAccount" type="button" class="button" hidden>Сменить аккаунт</button></div>
  </section>
 </main>
+<section class="decision-inbox" id="decisionInbox" hidden>
+<h1>Требует моего внимания</h1><p class="muted" id="decisionNotice" aria-live="polite"></p>
+<div id="decisionContent"></div></section>
 <iframe class="dashboard" id="dashboard" title="Панель проектов AI Memory" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-downloads" referrerpolicy="no-referrer" hidden></iframe>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2"></script>
 <script>
@@ -58,7 +72,7 @@ body{background:var(--bgpattern)}header{background:var(--side);border-color:var(
  document.documentElement.dataset.theme=selectedTheme;
  window.addEventListener('message',e=>{
   if(e.source!==frame.contentWindow||frame.hidden||!e.data||e.data.type!=='vm-ai-projects-theme'||!projectThemes.includes(e.data.theme))return;
-  selectedTheme=e.data.theme;document.documentElement.dataset.theme=selectedTheme;
+  selectedTheme=e.data.theme;document.documentElement.dataset.theme=selectedTheme;el('themeChoice').value=selectedTheme;
   try{localStorage.setItem(projectThemeKey,selectedTheme);}catch{}
  });
  frame.addEventListener('load',()=>{
@@ -66,8 +80,92 @@ body{background:var(--bgpattern)}header{background:var(--side);border-color:var(
  });
  const client=window.supabase?.createClient(url,key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
  let generation=0, loginPending=false;
+ let decisionOwner=null, decisionCases=[], decisionRows=[], decisionBusy=false, decisionVerified=false, decisionRequest=0, activeView='decisions';
+ const inbox=el('decisionInbox'), inboxContent=el('decisionContent');
+ function clearDecisions(){
+  decisionOwner=null;decisionCases=[];decisionRows=[];decisionBusy=false;decisionVerified=false;decisionRequest++;
+  inbox.hidden=true;inboxContent.replaceChildren();el('decisionsTab').hidden=true;el('projectsTab').hidden=true;el('themeChoice').hidden=true;
+ }
+ function chooseView(view){
+  if(!decisionOwner)return;activeView=view;
+  inbox.hidden=view!=='decisions';frame.hidden=view!=='projects';
+  el('decisionsTab').setAttribute('aria-pressed',String(view==='decisions'));
+  el('projectsTab').setAttribute('aria-pressed',String(view==='projects'));
+  if(view==='decisions')readDecisions();
+ }
+ function item(tag,txt){const n=document.createElement(tag);if(txt!==undefined)n.textContent=txt;return n;}
+ const flexible=new Set(['defer','mixed','waiting']);
+ const validId=id=>typeof id==='string'&&/^[a-f0-9]{32}$/.test(id);
+ function validCase(c){return c&&typeof c.id==='string'&&typeof c.title==='string'&&typeof c.detail==='string'&&Array.isArray(c.options)&&c.options.length>1&&c.options.length<=4&&c.options.every(o=>Array.isArray(o)&&o.length===2&&o.every(v=>typeof v==='string'));}
+ function showInboxError(msg){inboxContent.replaceChildren(item('p',msg));}
+ function renderDecisions(){
+  if(!decisionOwner||inbox.hidden)return;
+  inboxContent.replaceChildren();
+  if(!decisionVerified){showInboxError('Очередь не проверена. Нажми «Мои решения», чтобы повторить.');return;}
+  if(!decisionCases.length){showInboxError('Список вопросов отсутствует в проверенном снимке. Обнови панель.');return;}
+  for(const c of decisionCases){
+   const card=item('article');card.className='decision-card';
+   card.append(item('h2',c.title),item('p',c.detail));
+   const last=decisionRows.filter(r=>r.case_key===c.id).at(-1);
+   const statuses={queued:'Ожидает обработки',completed:'Выполнено',deferred:'Отложено',needs_review:'Нужно уточнение',blocked:'Заблокировано'};
+   if(last){
+    const status=item('p','Решение: '+(c.options.find(o=>o[0]===last.choice)?.[1]||'—')+' · '+(statuses[last.status]||'Неизвестный статус')+(last.result?' — '+last.result:''));
+    status.className='decision-result';card.append(status);
+   }
+   if(!last||flexible.has(last.choice)){
+    const row=item('div');row.className='decision-actions';const sel=item('select');sel.setAttribute('aria-label',c.title);
+    const placeholder=item('option','Выбери решение');placeholder.value='';sel.append(placeholder);
+    for(const [code,label] of c.options){const opt=item('option',label);opt.value=code;sel.append(opt);}
+    const btn=item('button','Подтвердить');btn.type='button';btn.className='button primary';btn.disabled=true;
+    sel.disabled=decisionBusy;sel.addEventListener('change',()=>btn.disabled=!sel.value||decisionBusy);
+    btn.addEventListener('click',()=>submitDecision(c,sel.value,btn));row.append(sel,btn);card.append(row);
+   }
+   inboxContent.append(card);
+  }
+ }
+ async function readDecisions(){
+  const owner=decisionOwner, token=generation, request=++decisionRequest;
+  if(!owner)return false;
+  try{
+   const {data,error}=await client.from('ai_project_decisions').select('id,case_key,choice,created_at,source,status,result').eq('owner_id',owner).order('created_at',{ascending:true}).order('id',{ascending:true}).limit(65);
+   if(token!==generation||owner!==decisionOwner||request!==decisionRequest)return false;
+   if(error||!Array.isArray(data)||data.length>64||data.some(r=>!validId(r.id)||!decisionCases.some(c=>c.id===r.case_key&&c.options.some(o=>o[0]===r.choice))))throw new Error('Invalid queue');
+   decisionRows=data;decisionVerified=true;renderDecisions();return true;
+  }catch{if(token===generation&&owner===decisionOwner&&request===decisionRequest){decisionVerified=false;showInboxError('Не удалось проверить очередь. Решения не отправлены. Нажми «Мои решения» ещё раз.');}return false;}
+ }
+ async function submitDecision(c,choice,button){
+  if(decisionBusy||!decisionOwner||!c.options.some(o=>o[0]===choice))return;
+  const token=generation,owner=decisionOwner;decisionBusy=true;button.disabled=true;
+  try{
+   const {data:auth,error:authError}=await client.auth.getUser();
+   if(authError||auth?.user?.id!==owner||token!==generation){if(token===generation)clearFrame();return;}
+   if(!await readDecisions()||token!==generation)return;
+   const prior=decisionRows.filter(r=>r.case_key===c.id).at(-1);
+   if(prior?.choice===choice||prior&&!flexible.has(prior.choice)||decisionRows.length>=64)return;
+   const id=crypto.randomUUID().replace(/-/g,'');
+   const {data,error}=await client.from('ai_project_decisions').insert({id,case_key:c.id,choice}).select('id,case_key,choice').single();
+   if(token!==generation||owner!==decisionOwner)return;
+   if(error||data?.id!==id||data.case_key!==c.id||data.choice!==choice){
+    const read=await readDecisions();if(!read||!decisionRows.some(r=>r.id===id))el('decisionNotice').textContent='Запись не подтверждена. Проверь очередь перед повтором.';
+   }else{el('decisionNotice').textContent='Решение записано. Результат появится после обработки помощником.';await readDecisions();}
+  }catch{if(token===generation)el('decisionNotice').textContent='Не удалось подтвердить запись. Обнови очередь перед повтором.';}
+  finally{if(token===generation&&owner===decisionOwner){decisionBusy=false;renderDecisions();}}
+ }
+ function activateDecisions(html,owner){
+  const m=html.match(/<script id="data" type="application\/json">([\s\S]*?)<\/script>/);
+  let d;try{d=m?JSON.parse(m[1]):null;}catch{}
+  decisionCases=Array.isArray(d?.decisionCases)&&d.decisionCases.length<=16&&d.decisionCases.every(validCase)?d.decisionCases:[];
+  decisionOwner=owner;el('themeChoice').hidden=false;el('themeChoice').value=selectedTheme;el('decisionsTab').hidden=false;el('projectsTab').hidden=false;
+  el('decisionNotice').textContent='Решения подтверждаются здесь или в Home Assistant. Обработка и сверка — по расписанию.';
+  chooseView(activeView);
+ }
+ el('themeChoice').addEventListener('change',()=>{const t=el('themeChoice').value;if(!projectThemes.includes(t))return;selectedTheme=t;document.documentElement.dataset.theme=t;try{localStorage.setItem(projectThemeKey,t);}catch{}if(frame.contentWindow)frame.contentWindow.postMessage({type:'vm-ai-projects-theme-init',theme:t},'*');});
+ el('decisionsTab').addEventListener('click',()=>chooseView('decisions'));
+ el('projectsTab').addEventListener('click',()=>chooseView('projects'));
+
  el('openSeparate').hidden=!embedded;
  function clearFrame(){
+  clearDecisions();
   frame.hidden=true;frame.removeAttribute('srcdoc');el('refresh').hidden=true;el('state').hidden=false;
  }
  function show(heading,message,{login=false,retry=false,change=false,error=false}={}){
@@ -99,6 +197,7 @@ body{background:var(--bgpattern)}header{background:var(--side);border-color:var(
    if(hash!==data.source_sha256)throw new Error('Dashboard checksum mismatch');
    frame.srcdoc=data.html.replace(/<head(?:\s[^>]*)?>/i,m=>m+childCsp);
    frame.hidden=false;el('state').hidden=true;el('refresh').hidden=false;
+   activateDecisions(data.html,userResult.user.id);
    const updated=new Date(data.updated_at);
    el('status').textContent='Защищённое подключение · обновлено '+(Number.isNaN(updated.getTime())?'—':updated.toLocaleString('ru-RU',{timeZone:'Europe/Helsinki'}))+' (Хельсинки)';
   }catch(e){if(token===generation)show('Не удалось загрузить панель','Повтори попытку. Данные не сохранены в браузерном кеше.',{retry:true,error:true});}
