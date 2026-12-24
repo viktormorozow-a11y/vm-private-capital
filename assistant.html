@@ -19,7 +19,7 @@ button,input,textarea,select,a{font:inherit;color:inherit;padding:10px 14px;bord
 <div class=split><section class=panel><h2 id=heading></h2><input id=q type=search placeholder="Найти объект, номер или исполнителя" aria-label="Поиск"><div class=row style="margin:10px 0"><select id=stage aria-label="Этап"></select><select id=who aria-label="Исполнитель"></select></div><small id=count></small><div class=list id=list></div></section><aside class=panel id=detail></aside></div></section>
 <section class=panel id=agenda hidden><h2>Вопросы к собранию</h2><p><span id=when></span></p><div class=row><button id=allMeet>Добавить карточки к собранию</button><button id=copy>Копировать повестку</button><button onclick="window.print()">Печать / PDF</button></div><div id=questions></div></section>
 <section id=memory hidden><div class=panel><h2>Память проектов</h2><div class=row><select id=scope aria-label="Группа проектов"><option value=ha>Home Assistant</option><option value=all>Все проекты</option></select><button id=reloadMemory>Обновить</button><a href="./ai-projects.html">AI Projects ↗</a></div><input id=memorySearch type=search placeholder="Найти проект, версию или задачу"><p id=memoryInfo role=status></p></div><div id=memoryResult style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px;margin-top:16px;overflow-wrap:anywhere"></div></section><section id=docs hidden>
-<div class="panel archive-nav" aria-label="Документы"><button type=button id=docInbox>На согласовании</button><button type=button id=docArchive>Архив по папкам</button></div><div id=docInboxPanel>
+<div class="panel archive-nav" aria-label="Документы"><button type=button id=docInbox>На согласовании</button><button type=button id=docArchive>Архив по папкам</button><span id=cvFolder></span></div><div id=docInboxPanel>
 <div class="panel"><div class=row><h2 id=docCount>Документы</h2><button id=reloadDocs>Обновить</button><a target=_blank rel=noreferrer id=link1>Входящие ↗</a><a target=_blank rel=noreferrer id=link0>Реестр ↗</a></div>
 <div class=row id=dFilters><select aria-label="Статус документов" id=docFilter><option value="">Все документы</option><option value=open>Ждут решения</option><option value=review>Нужна проверка</option><option value=queued>В обработке</option><option value=hold>Отложены</option><option value=skip>Без копирования</option><option value=done>Сохранены</option></select><input id=dSearch type=search placeholder="Поиск по описанию, папке или строке" aria-label="Поиск документов"></div>
 <div id=dMsg role=status></div></div>
@@ -53,7 +53,7 @@ async function flush(){
 el('retry').onclick=flush
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}})
 document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()})
-function lock(){locked=true;el('app').hidden=true;el('app').replaceChildren();el('gate').hidden=false;el('msg').textContent='Открой Studio и войди в свою учётную запись.'}
+function lock(){releasePdf();locked=true;el('app').hidden=true;el('app').replaceChildren();el('gate').hidden=false;el('msg').textContent='Открой Studio и войди в свою учётную запись.'}
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
 async function boot(){
  client=window.supabase.createClient('https://hlrvwzqwxqmycuttvzbx.supabase.co','sb_publishable_RBRKa6zqrw7-CW77RW__QQ_vrqebWCp',{auth:{detectSessionInUrl:false}})
@@ -84,6 +84,10 @@ theme()
 const pages={work:'Карточки',agenda:'Повестка',notes:'Поручения',memory:'Память HA',docs:'Документы'}
 let archiveOpen=location.hash==='#archive'
 function showDocumentSection(openArchive=archiveOpen){
+ const cvBox=el('cvFolder')
+ cvBox.replaceChildren()
+ const hr=(snap.archive||[]).flatMap(group=>group.items||[]).filter(item=>item.name==='01 Henkilöstö'&&/^[\w-]+$/.test(item.id))
+ if(hr.length===1)cvBox.append(folderLink(hr[0].id,'Резюме и заявления'))
  archiveOpen=openArchive
  el('docArchivePanel').hidden=!openArchive
  el('docInboxPanel').hidden=openArchive
@@ -115,7 +119,7 @@ function drawArchive(){
   for(const item of group.items){
    if(!/^[a-zA-Z0-9_-]+$/.test(item.id))continue
    const entry=document.createElement('li')
-   entry.append(folderLink(item.id,item.name))
+   entry.append(folderLink(item.id,item.name==='01 Henkilöstö'?'Кадры · резюме и заявления (01 Henkilöstö)':item.name))
    list.append(entry)
   }
   card.append(head,list)
@@ -132,6 +136,29 @@ function folderLink(id,label){
 }
 el('docInbox').onclick=()=>showDocumentSection(false)
 el('docArchive').onclick=()=>showDocumentSection(true)
+let verifiedPdfUrl=null
+function releasePdf(){
+ if(verifiedPdfUrl)URL.revokeObjectURL(verifiedPdfUrl)
+ verifiedPdfUrl=null
+}
+async function previewLocal(file,row,frame,status){
+ if(!file)return
+ try{
+  const bytes=await file.arrayBuffer()
+  if(String.fromCharCode(...new Uint8Array(bytes,0,5))!=='%PDF-')throw Error()
+  const digest=async data=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),b=>b.toString(16).padStart(2,'0')).join('')
+  const hash=await digest(bytes)
+  const source=row.original.split('/').pop()
+  const destinations=['REVIEW',...(snap.archive||[]).flatMap(group=>(group.items||[]).map(item=>item.id))]
+  const matches=await Promise.all(destinations.map(async id=>(await digest(new TextEncoder().encode([source,hash,id].join('|')))).slice(0,32)===row.proposal_id))
+  if(!matches.includes(true))throw Error()
+  if(!frame.isConnected||locked)return
+  releasePdf()
+  verifiedPdfUrl=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}))
+  frame.src=verifiedPdfUrl
+  status.textContent='Открыта проверенная копия с устройства.'
+ }catch{if(status.isConnected)status.textContent='Не удалось подтвердить совпадение PDF с этой карточкой. Открой оригинал в Drive.'}
+}
 let docRow=null,docs=[],busy=false,request=0
 const docTable='studio_intake'
 const docState=x=>x.phase==='done'?'done':x.phase==='blocked'?'review':x.phase==='superseded'?'old':x.phase==='checking'||['confirm','review'].includes(x.choice)?'queued':x.choice==='open'&&!x.suggested?'review':x.choice
@@ -166,7 +193,7 @@ function paintDocs(select=false){
  const current=list.find(x=>x.proposal_id===docRow)||list[0],top=box.scrollTop
  el('docCount').textContent='Документы · '+list.length+' из '+docs.length
  dMessage('Ждут решения — '+docs.filter(x=>docState(x)==='open').length+'   ·   Проверка — '+docs.filter(x=>docState(x)==='review').length+'   ·   Сохранено — '+docs.filter(x=>docState(x)==='done').length)
- box.replaceChildren();panel.replaceChildren();panel.classList.remove('wide')
+ releasePdf();box.replaceChildren();panel.replaceChildren();panel.classList.remove('wide')
  if(!current){panel.textContent='Подходящих документов нет. Измени фильтр или поиск.';return}
  docRow=current.proposal_id
  for(const x of list){
@@ -177,7 +204,9 @@ function paintDocs(select=false){
  }
  box.scrollTop=top
  const x=current,reg=new URL(el('link0').href);reg.hash='gid=971687302&range=B'+x.sheet_row+':H'+x.sheet_row
- panel.innerHTML='<div class=row><b>PDF · № '+x.sheet_row+'</b><button id=dZoom>Развернуть</button>'+driveLink(x.original+'/view','Оригинал')+driveLink(reg.href,'Строка '+x.sheet_row)+'</div><div class=docBody><div><iframe title="Просмотр оригинала" referrerpolicy=no-referrer src="'+esc(x.original)+'/preview"></iframe><small>Если PDF не виден, открой оригинал в Google Drive.</small></div><div><small>'+esc(captions[docState(x)])+'</small><h2>'+esc(x.label)+'</h2><p>'+esc(x.reason)+'</p><div id=dActions></div><div role=status id=dResult></div></div></div>'
+ panel.innerHTML='<div class=row><b>PDF · № '+x.sheet_row+'</b><button id=dZoom>Развернуть</button>'+driveLink(x.original+'/view','Оригинал')+driveLink(reg.href,'Строка '+x.sheet_row)+'</div><div class=docBody><div><p>'+driveLink(x.original+'/view','Открыть PDF в Google Drive')+'</p><details><summary>Посмотреть здесь файл с Mac или iPhone</summary><p>Выбери этот PDF из синхронизированной папки Google Drive или загрузок. Studio сверит его с карточкой прямо на устройстве.</p><input id=localPdf type=file accept="application/pdf,.pdf"><p role=status id=localPdfStatus></p></details><iframe title="Просмотр оригинала" referrerpolicy=no-referrer src="'+esc(x.original)+'/preview"></iframe><small>Если PDF не виден, открой оригинал в Google Drive.</small></div><div><small>'+esc(captions[docState(x)])+'</small><h2>'+esc(x.label)+'</h2><p>'+esc(x.reason)+'</p><div id=dActions></div><div role=status id=dResult></div></div></div>'
+ const picker=el('localPdf')
+ picker.onchange=()=>previewLocal(picker.files[0],x,panel.querySelector('iframe'),el('localPdfStatus'))
  el('dZoom').onclick=()=>{el('dZoom').textContent=panel.classList.toggle('wide')?'Свернуть':'Развернуть'}
  if(select&&innerWidth<980)panel.scrollIntoView({block:'start'})
  controls(x)
