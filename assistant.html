@@ -5,7 +5,7 @@ body.dark{color-scheme:dark;--paper:#101b1b;--card:#1b2b2b;--ink:#edf5ee;--sub:#
 button,input,textarea,select,a{font:inherit;color:inherit;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);max-width:100%;text-decoration:none}button,a{cursor:pointer;display:inline-block;font-weight:550}button:hover,a:hover{border-color:var(--accent)}button.on,.primary{background:var(--accent);color:var(--card);border-color:transparent}header,.row,nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header{justify-content:space-between;margin:22px 0}main{max-width:1320px;padding:0 4vw 50px;margin:auto}strong{font-size:17px}small,.muted{color:var(--sub);font-size:13px}h1,h2,h3,p{margin:0 0 12px}h1{font-size:clamp(28px,4vw,43px);letter-spacing:-1.6px;line-height:1.13}h2{font-size:22px;letter-spacing:-.5px;line-height:1.25}h3{font-size:16px;margin-top:16px}nav{padding-bottom:18px}nav button{background:none;border-color:transparent}.hero{background:#123e36;color:#fff;padding:26px;border-radius:20px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}.hero small{color:#c3dfd1}.hero a{background:#e5efcc;color:#1b3d30;border:none}.hero p{margin:0}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0 22px}.stats button{text-align:left;padding:14px 18px;border-radius:15px}.stats b{font-size:29px;display:block;line-height:1.2}.split{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;align-items:start}.panel{padding:20px;border:1px solid var(--line);border-radius:18px;background:var(--card);min-width:0;overflow-wrap:anywhere}.item{display:block;width:100%;text-align:left;border-radius:0;border:1px solid transparent;border-top-color:var(--line);padding:14px 9px}.item small{display:block;font-weight:400;margin-top:4px}.selected{background:var(--tint);border-radius:10px}.list{overflow:auto;max-height:64vh;margin-top:14px}.date{float:right;color:var(--accent);font-size:13px;margin-left:10px}.old{color:var(--warn)}.row>*{flex:auto}textarea,input{width:100%}textarea{resize:vertical;min-height:86px}label{display:block;font-size:13px;margin:12px 0 6px;color:var(--sub)}.hint{background:var(--tint);border-radius:12px;padding:14px;margin:12px 0}.brand{border-radius:13px;padding:10px;background:#193f36;color:#eddfae;font-family:Georgia;font-size:21px}.tag{color:var(--accent);font-weight:bold;font-size:12px;letter-spacing:1px}.hide,[hidden]{display:none!important}iframe,img{border:none;width:100%;height:62vh;object-fit:contain}footer{margin-top:20px}pre{white-space:pre-wrap;font:inherit}.close{display:none}#feedback{position:fixed;bottom:15px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--card);padding:10px 18px;border-radius:20px;z-index:5}#feedback:empty{display:none}
 @media(max-width:800px){.split{display:block}.stats{grid-template-columns:1fr 1fr}.stats button{padding:10px;font-size:13px}.hero,.panel{padding:16px}nav{flex-wrap:nowrap;overflow-x:auto}nav button{white-space:nowrap}#detail.mobile{position:fixed;inset:0;overflow:auto;z-index:3;border-radius:0;padding:20px 16px 70px}.close{display:block;margin-bottom:16px}#detail:not(.mobile){display:none}.list{max-height:none}#docs .panel{margin-bottom:12px}header{margin:14px 0}.brand{font-size:16px}small{font-size:12px}}
 @media print{body{background:white!important;color:black!important}header,nav,.hero,.stats,button,a,footer,#feedback{display:none!important}.panel{border:0}textarea{display:none}}
-.docLayout,.docBody{display:grid;grid-template-columns:minmax(230px,26%) minmax(0,1fr);gap:14px;margin:14px 0}.docBody{grid-template-columns:minmax(0,1.7fr) minmax(200px,1fr)}#docList{max-height:76vh;overflow:auto}#docDetail{min-width:0}#docDetail h2{font-size:18px}summary{cursor:pointer}@media(max-width:1120px){.docBody{display:flex;flex-direction:column-reverse}}@media(max-width:899px){.docLayout{display:block}#docList{max-height:32vh}}</style>
+.docLayout,.docBody{display:grid;grid-template-columns:minmax(230px,26%) minmax(0,1fr);gap:14px;margin:14px 0}.docBody{grid-template-columns:minmax(0,1.7fr) minmax(200px,1fr)}#docList{max-height:76vh;overflow:auto}#docDetail{min-width:0}#docDetail h2{font-size:18px}summary{cursor:pointer}@media(max-width:1120px){.docBody{display:flex;flex-direction:column-reverse}}@media(max-width:899px){.docLayout{display:block}#docList{max-height:32vh}}#docs .row>*{flex:0 1 auto}#docs .row h2,#docs #dSearch{flex:1 1 200px}#dFilters{margin:12px 0}#docs select{width:auto}#docs #dFolder{width:100%;font-size:14px}#dMsg{font-size:14px;color:var(--sub)}#docs .docLayout{grid-template-columns:clamp(210px,21vw,290px) minmax(0,1fr)}#docs .docBody{grid-template-columns:minmax(0,1fr) clamp(248px,23vw,324px);align-items:start}#docs iframe{height:74vh;background:#454545}#docList{max-height:82vh}#docs .item{padding:12px;border-radius:10px}#docs .item.selected{background:var(--tint);box-shadow:inset 3px 0 var(--accent)}#docs small{display:block;margin-bottom:6px}#dActions button{width:100%;margin-top:8px}#dActions label{display:flex;align-items:start;gap:8px;font-size:14px}#dActions input{width:19px;height:19px;flex-shrink:0}#docs button:disabled{opacity:.55;cursor:default}#docs .panel{padding:14px}#docs .docBody p{margin:8px 0 14px}#docs .docBody h2{margin-bottom:8px}#docs .docBody .hint{font-size:14px}#docs .docBody{display:grid}#docs .docLayout:has(.wide){grid-template-columns:1fr}#docs .docLayout:has(.wide)>:first-child{display:none}#docDetail.wide .docBody{grid-template-columns:1fr}#docDetail.wide iframe{height:82vh}@media(max-width:980px){#docs .docLayout{display:block}#docList{max-height:24vh}#docs .panel{margin-bottom:10px}}@media(max-width:680px){#docs .docBody{display:block}#docs iframe{height:52vh}#docs .docBody>div+div{margin-top:15px}#docs .row>*{font-size:14px}#docs .row h2{font-size:18px}}</style>
 <div id="gate" style="padding:10vh 6vw;text-align:center"><h1>Личный ассистент</h1><p id="msg">Проверяю вход в Studio…</p><a href="./">Войти в Wealth Studio</a> <button onclick="location.reload()">Повторить</button></div><main hidden id="app"><header><div class=row><b class=brand>VM</b><div><strong>Личный ассистент</strong><br><small><a href="./">← Wealth Studio</a></small></div></div><button id=theme>☾ Тёмная</button></header>
 <div class=row><small id=sync role=status></small><button id=retry hidden>Повторить сохранение</button></div><nav id=nav></nav>
 <section id=work><div class=hero><div><small>БЛИЖАЙШЕЕ СОБРАНИЕ · ХЕЛЬСИНКИ</small><h1><span id=meetDate></span></h1><p><span id=host></span></p></div><a id=out target=_blank rel=noreferrer>Открыть в Outlook ↗</a></div>
@@ -13,7 +13,9 @@ button,input,textarea,select,a{font:inherit;color:inherit;padding:10px 14px;bord
 <div class=split><section class=panel><h2 id=heading></h2><input id=q type=search placeholder="Найти объект, номер или исполнителя" aria-label="Поиск"><div class=row style="margin:10px 0"><select id=stage aria-label="Этап"></select><select id=who aria-label="Исполнитель"></select></div><small id=count></small><div class=list id=list></div></section><aside class=panel id=detail></aside></div></section>
 <section class=panel id=agenda hidden><h2>Вопросы к собранию</h2><p><span id=when></span></p><div class=row><button id=allMeet>Добавить карточки к собранию</button><button id=copy>Копировать повестку</button><button onclick="window.print()">Печать / PDF</button></div><div id=questions></div></section>
 <section id=memory hidden><div class=panel><h2>Память проектов</h2><div class=row><select id=scope aria-label="Группа проектов"><option value=ha>Home Assistant</option><option value=all>Все проекты</option></select><button id=reloadMemory>Обновить</button><a href="./ai-projects.html">AI Projects ↗</a></div><input id=memorySearch type=search placeholder="Найти проект, версию или задачу"><p id=memoryInfo role=status></p></div><div id=memoryResult style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px;margin-top:16px;overflow-wrap:anywhere"></div></section><section id=docs hidden>
-<div class="panel"><div class=row><h2 id=docCount>Документы</h2><select id=docFilter aria-label="Статус документов" style="width:auto"><option value="">Все</option><option>Ожидает подтверждения</option><option>Нужна проверка</option></select><a target=_blank rel=noreferrer id=link0>Реестр ↗</a><a target=_blank rel=noreferrer id=link1>Входящие ↗</a></div><small>Снимок реестра на 24.12.2026. Актуальные решения и сохранённые копии смотри в реестре.</small></div>
+<div class="panel"><div class=row><h2 id=docCount>Документы</h2><button id=reloadDocs>Обновить</button><a target=_blank rel=noreferrer id=link1>Входящие ↗</a><a target=_blank rel=noreferrer id=link0>Реестр ↗</a></div>
+<div class=row id=dFilters><select aria-label="Статус документов" id=docFilter><option value="">Все документы</option><option value=open>Ждут решения</option><option value=review>Нужна проверка</option><option value=queued>В обработке</option><option value=hold>Отложены</option><option value=skip>Без копирования</option><option value=done>Сохранены</option></select><input id=dSearch type=search placeholder="Поиск по описанию, папке или строке" aria-label="Поиск документов"></div>
+<div id=dMsg role=status></div></div>
 <div class=docLayout><div class=panel><div id=docList></div></div><div class=panel id=docDetail></div></div>
 <details class=panel><summary>Посмотреть другой PDF или изображение с устройства</summary><input id=file type=file accept="application/pdf,image/jpeg,image/png"><div id=preview></div></details></section>
 <section class=panel id=notes hidden><h2>Новое поручение</h2><p>Личная запись в закрытой Studio. Для изменения Planner или отправки письма согласуй текст в ChatGPT.</p><form id=add><label>Что нужно сделать</label><input required name=task maxlength=300><label>Ответственный</label><input name=person><label>Объект или личное дело</label><input name=site><label>Срок, если известен</label><input type=date name=date><label>Как оформить</label><select name=route><option>Личный контроль</option><option>Только Planner</option><option>Только почта</option><option>Planner и почта</option></select><label>Отправитель</label><select name=sender id=sender></select><p></p><button class=primary>Добавить в личный список</button></form><div id=local></div></section>
@@ -73,29 +75,103 @@ function theme(){document.body.classList.toggle('dark',state.dark);el('theme').t
 el('theme').onclick=()=>{state.dark=!state.dark;theme();save()}
 theme()
 const pages={work:'Карточки',agenda:'Повестка',notes:'Поручения',memory:'Память HA',docs:'Документы'}
-let docRow=null
-function documentsView(scroll=false){
- const all=(snap.documents||[]).filter(x=>Number.isInteger(x.row)&&/^https:\/\/drive\.google\.com\/file\/d\/[-a-zA-Z0-9_]+$/.test(x.url))
- const list=all.filter(x=>!el('docFilter').value||x.status===el('docFilter').value)
- el('docCount').textContent='Документы · '+list.length+' из '+all.length
- const current=list.find(x=>x.row===docRow)||list[0]
- const panel=el('docDetail'),box=el('docList')
- box.replaceChildren();panel.replaceChildren()
- if(!current){panel.textContent='В этой подборке нет документов. Проверь реестр.';return}
- docRow=current.row
+let docRow=null,docs=[],busy=false,request=0
+const docTable='studio_intake'
+const docState=x=>x.phase==='done'?'done':x.phase==='blocked'?'review':x.phase==='superseded'?'old':x.phase==='checking'||['confirm','review'].includes(x.choice)?'queued':x.choice==='open'&&!x.suggested?'review':x.choice
+const captions={open:'Ждёт решения',review:'Нужна проверка',queued:'На обработке',hold:'Отложено',skip:'Не сохранять',done:'Сохранено',old:'Заменено'}
+const driveFile=u=>/^https:\/\/drive\.google\.com\/file\/d\/[-a-zA-Z0-9_]+$/.test(u)
+const dMessage=t=>{el('dMsg').textContent=t}
+function dBusy(b){busy=b;for(const id of ['docFilter','dSearch','reloadDocs'])el(id).disabled=b;for(const c of el('docs').querySelectorAll('#docList button,#dActions button,#dActions input,#dActions select'))c.disabled=b}
+async function documentsView(){
+ if(busy||locked)return
+ const n=++request
+ dBusy(true);dMessage('Загружаю документы…')
+ try{
+ let batch=[]
+ for(let a=0;a<1000;a+=100){
+ const res=await client.from(docTable).select('*').eq('owner_id',uid).order('sheet_row').range(a,a+99)
+ if(res.error||!Array.isArray(res.data))throw Error()
+ batch.push(...res.data)
+ if(res.data.length<100)break
+ }
+ if(locked||request!==n)return
+ if(!snap.routes||batch.some(x=>x.owner_id!==uid||!driveFile(x.original)||!Number.isInteger(x.sheet_row)||!(/^[a-f0-9]{32}$/).test(x.proposal_id)))throw Error()
+ docs=batch;dBusy(false);paintDocs()
+ }catch{
+ if(locked)return
+ docs=[];dBusy(false);el('docDetail').replaceChildren();el('docList').replaceChildren();el('docCount').textContent='Документы';dMessage('Список не загружен. Нажми «Обновить».')
+ }
+}
+function paintDocs(select=false){
+ if(busy||locked)return
+ const filter=el('docFilter').value,q=el('dSearch').value.toLowerCase().trim(),box=el('docList'),panel=el('docDetail')
+ const list=docs.filter(x=>(!filter||filter===docState(x))&&[x.label,x.reason,x.sheet_row,snap.routes[x.suggested],snap.routes[x.target]].join(' ').toLowerCase().includes(q))
+ const current=list.find(x=>x.proposal_id===docRow)||list[0],top=box.scrollTop
+ el('docCount').textContent='Документы · '+list.length+' из '+docs.length
+ dMessage('Ждут решения — '+docs.filter(x=>docState(x)==='open').length+'   ·   Проверка — '+docs.filter(x=>docState(x)==='review').length+'   ·   Сохранено — '+docs.filter(x=>docState(x)==='done').length)
+ box.replaceChildren();panel.replaceChildren();panel.classList.remove('wide')
+ if(!current){panel.textContent='Подходящих документов нет. Измени фильтр или поиск.';return}
+ docRow=current.proposal_id
  for(const x of list){
- const b=document.createElement('button')
- b.className='item'+(x===current?' selected':'')
- b.innerHTML='<small>PDF · Строка '+x.row+' · '+esc(x.status)+'</small>'+esc(x.reason.split(' · ').pop())
- b.onclick=()=>{docRow=x.row;documentsView(true)}
+ const b=document.createElement('button');b.className='item'+(x===current?' selected':'')
+ b.innerHTML='<small>№ '+x.sheet_row+' · '+esc(captions[docState(x)])+'</small>'+esc(x.label)
+ b.onclick=()=>{docRow=x.proposal_id;paintDocs(true)}
  box.append(b)
  }
- const review=current.status==='Нужна проверка'
- const reg=new URL(el('link0').href);reg.hash='gid=971687302&range=F'+current.row
- panel.innerHTML='<div class=row><b>PDF · Строка '+current.row+'</b><a target=_blank rel=noreferrer href="'+esc(current.url)+'/view">Оригинал ↗</a></div><div class="docBody"><div><iframe title="Просмотр оригинала" referrerpolicy="no-referrer" src="'+esc(current.url)+'/preview"></iframe><small>Если просмотр недоступен, открой оригинал под своей учётной записью Google.</small></div><div><h2>'+esc(current.status)+'</h2><p>'+esc(current.reason)+'</p><p class=hint>'+(review?'Копирование заблокировано. Проверь оригинал и уточни право хранения или назначение в чате.':'Сверь документ и папку. В столбце F выбери «Подтвердить», «Отложить» или «Неверно». Ссылка на проверенную копию появится в H.')+'</p><div class=row><a target=_blank rel=noreferrer class=primary href="'+esc(reg.href)+'">'+(review?'Открыть строку ':'Решение в F')+current.row+' ↗</a></div></div></div>'
- if(scroll&&innerWidth<900)panel.scrollIntoView({block:'start'})
+ box.scrollTop=top
+ const x=current,reg=new URL(el('link0').href);reg.hash='gid=971687302&range=B'+x.sheet_row+':H'+x.sheet_row
+ panel.innerHTML='<div class=row><b>PDF · № '+x.sheet_row+'</b><button id=dZoom>Развернуть</button>'+driveLink(x.original+'/view','Оригинал')+driveLink(reg.href,'Строка '+x.sheet_row)+'</div><div class=docBody><div><iframe title="Просмотр оригинала" referrerpolicy=no-referrer src="'+esc(x.original)+'/preview"></iframe><small>Если PDF не виден, открой оригинал в Google Drive.</small></div><div><small>'+esc(captions[docState(x)])+'</small><h2>'+esc(x.label)+'</h2><p>'+esc(x.reason)+'</p><div id=dActions></div><div role=status id=dResult></div></div></div>'
+ el('dZoom').onclick=()=>{el('dZoom').textContent=panel.classList.toggle('wide')?'Свернуть':'Развернуть'}
+ if(select&&innerWidth<980)panel.scrollIntoView({block:'start'})
+ controls(x)
 }
-el('docFilter').onchange=()=>documentsView()
+function controls(x){
+ const a=el('dActions'),routes=snap.routes
+ const state=docState(x)
+ if(x.phase!=='ready'||state==='queued'){
+ a.innerHTML=(x.target||x.suggested?'<b>'+esc(routes[x.target||x.suggested])+'</b>':'')+'<p class=hint>'+esc(x.result||(x.choice==='review'?'Запрошена проверка. Копирование не разрешено.':'Решение принято в очередь. Сохранение ещё не подтверждено.'))+'</p>'+(state==='done'?driveLink(x.verified_url,'Открыть копию'):'')+'<button id=dRefresh>Проверить статус</button>'
+ el('dRefresh').onclick=documentsView;return
+ }
+ a.innerHTML='<small>'+(x.suggested?'Предложенная папка':'Папка для проверки')+'</small><select id=dFolder aria-label="Выбрать папку"><option value="">Выбери папку…</option>'+Object.entries(routes).sort(([a],[b])=>a.localeCompare(b)).map(([k,v])=>'<option value="'+esc(k)+'">'+esc(v)+'</option>').join('')+'</select><div id=dExplain></div><button id=dConfirm class=primary></button><button id=dHold>Отложить</button><button id=dSkip>Не сохранять</button><small>Оригинал останется во «Входящих».</small>'
+ const f=el('dFolder');f.value=x.suggested||''
+ function explain(){
+ const same=f.value&&f.value===x.suggested
+ el('dExplain').innerHTML=same?'<label><input id=dRight type=checkbox>Я проверил документ и имею право хранить его в выбранной папке.</label>':'<p class=hint>Сначала повторная проверка. Если папка подходит, появится новое предложение для подтверждения. Пока файл не копируется.</p>'
+ el('dConfirm').textContent=same?'Подтвердить копирование':'Запросить проверку'
+ el('dConfirm').disabled=!f.value||!!same
+ if(same)el('dRight').onchange=()=>el('dConfirm').disabled=!el('dRight').checked
+ }
+ f.onchange=explain;explain()
+ el('dConfirm').onclick=()=>{if(!f.value||!routes[f.value])return;const same=f.value===x.suggested;if(same&&!el('dRight')?.checked)return;submitDoc(x,same?'confirm':'review',f.value)}
+ el('dHold').onclick=()=>submitDoc(x,'hold',null)
+ el('dSkip').onclick=()=>submitDoc(x,'skip',null)
+}
+async function submitDoc(x,choice,target){
+ if(busy||locked||docRow!==x.proposal_id||x.phase!=='ready'||!['open','hold','skip'].includes(x.choice))return
+ const intent={confirm:'Подтверждаю право хранения и копирование',review:'Запросить проверку без копирования',hold:'Отложить',skip:'Не сохранять'}[choice]
+ if(!window.confirm(intent+'\n№ '+x.sheet_row+' · '+x.label+(target?'\n'+snap.routes[target]:'')+'\nОригинал останется на месте.'))return
+ dBusy(true);el('dResult').textContent='Проверяю запись решения…'
+ const check=()=>client.from(docTable).select('*').eq('owner_id',uid).eq('proposal_id',x.proposal_id).single()
+ let ok=false
+ try{
+ const before=await check()
+ if(!before.error&&['rev','choice','phase','sheet_row','original','suggested','proposal_id','owner_id'].every(k=>before.data[k]===x[k])){
+ await client.from(docTable).update({choice,target,rev:x.rev+1}).eq('owner_id',uid).eq('proposal_id',x.proposal_id).eq('phase','ready').eq('choice',x.choice).eq('rev',x.rev).eq('sheet_row',x.sheet_row).eq('original',x.original).select('rev').single()
+ }
+ }catch{}
+ try{const r=await check();ok=!r.error&&r.data.rev===x.rev+1&&r.data.choice===choice&&r.data.target===target&&r.data.original===x.original&&r.data.sheet_row===x.sheet_row}catch{}
+ if(locked)return
+ dBusy(false)
+ if(ok){el('docFilter').value='';el('dSearch').value=''}
+ await documentsView()
+ if(locked)return
+ const msg=ok?'№ '+x.sheet_row+' · '+({confirm:'Решение записано. Дождись проверки копии.',review:'Запрос на проверку записан.',hold:'Отложено.',skip:'Копирование отклонено.'}[choice]):'Запись не подтверждена. Сверь текущий статус перед повтором.'
+ dMessage(msg+' '+el('dMsg').textContent);notice(msg)
+}
+el('reloadDocs').onclick=documentsView
+el('docFilter').onchange=()=>paintDocs()
+el('dSearch').oninput=()=>paintDocs()
+
 function page(id){
  if(id==='docs')documentsView()
  el('detail').classList.remove('mobile')
