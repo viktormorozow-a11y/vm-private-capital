@@ -1,0 +1,206 @@
+<!doctype html><html lang="ru"><meta charset=utf-8><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net; connect-src https://hlrvwzqwxqmycuttvzbx.supabase.co; style-src 'unsafe-inline'; frame-src blob:; img-src blob:; object-src 'none'; base-uri 'none'"><title>Ассистент · Wealth Studio</title>
+<style>
+*{box-sizing:border-box}body{--paper:#f4f4ef;--card:#fff;--ink:#172e2a;--sub:#596c67;--line:#dde4df;--tint:#e4efe8;--accent:#11614e;--warn:#a14718;margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+body.dark{color-scheme:dark;--paper:#101b1b;--card:#1b2b2b;--ink:#edf5ee;--sub:#aec0ba;--line:#344642;--tint:#28453b;--accent:#8edfc0;--warn:#ffb579}
+button,input,textarea,select,a{font:inherit;color:inherit;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);max-width:100%;text-decoration:none}button,a{cursor:pointer;display:inline-block;font-weight:550}button:hover,a:hover{border-color:var(--accent)}button.on,.primary{background:var(--accent);color:var(--card);border-color:transparent}header,.row,nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header{justify-content:space-between;margin:22px 0}main{max-width:1320px;padding:0 4vw 50px;margin:auto}strong{font-size:17px}small,.muted{color:var(--sub);font-size:13px}h1,h2,h3,p{margin:0 0 12px}h1{font-size:clamp(28px,4vw,43px);letter-spacing:-1.6px;line-height:1.13}h2{font-size:22px;letter-spacing:-.5px;line-height:1.25}h3{font-size:16px;margin-top:16px}nav{padding-bottom:18px}nav button{background:none;border-color:transparent}.hero{background:#123e36;color:#fff;padding:26px;border-radius:20px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}.hero small{color:#c3dfd1}.hero a{background:#e5efcc;color:#1b3d30;border:none}.hero p{margin:0}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0 22px}.stats button{text-align:left;padding:14px 18px;border-radius:15px}.stats b{font-size:29px;display:block;line-height:1.2}.split{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;align-items:start}.panel{padding:20px;border:1px solid var(--line);border-radius:18px;background:var(--card);min-width:0;overflow-wrap:anywhere}.item{display:block;width:100%;text-align:left;border-radius:0;border:1px solid transparent;border-top-color:var(--line);padding:14px 9px}.item small{display:block;font-weight:400;margin-top:4px}.selected{background:var(--tint);border-radius:10px}.list{overflow:auto;max-height:64vh;margin-top:14px}.date{float:right;color:var(--accent);font-size:13px;margin-left:10px}.old{color:var(--warn)}.row>*{flex:auto}textarea,input{width:100%}textarea{resize:vertical;min-height:86px}label{display:block;font-size:13px;margin:12px 0 6px;color:var(--sub)}.hint{background:var(--tint);border-radius:12px;padding:14px;margin:12px 0}.brand{border-radius:13px;padding:10px;background:#193f36;color:#eddfae;font-family:Georgia;font-size:21px}.tag{color:var(--accent);font-weight:bold;font-size:12px;letter-spacing:1px}.hide,[hidden]{display:none!important}iframe,img{border:none;width:100%;height:62vh;object-fit:contain}footer{margin-top:20px}pre{white-space:pre-wrap;font:inherit}.close{display:none}#feedback{position:fixed;bottom:15px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--card);padding:10px 18px;border-radius:20px;z-index:5}#feedback:empty{display:none}
+@media(max-width:800px){.split{display:block}.stats{grid-template-columns:1fr 1fr}.stats button{padding:10px;font-size:13px}.hero,.panel{padding:16px}nav{flex-wrap:nowrap;overflow-x:auto}nav button{white-space:nowrap}#detail.mobile{position:fixed;inset:0;overflow:auto;z-index:3;border-radius:0;padding:20px 16px 70px}.close{display:block;margin-bottom:16px}#detail:not(.mobile){display:none}.list{max-height:none}#docs .panel{margin-bottom:12px}header{margin:14px 0}.brand{font-size:16px}small{font-size:12px}}
+@media print{body{background:white!important;color:black!important}header,nav,.hero,.stats,button,a,footer,#feedback{display:none!important}.panel{border:0}textarea{display:none}}
+</style>
+<div id="gate" style="padding:10vh 6vw;text-align:center"><h1>Личный ассистент</h1><p id="msg">Проверяю вход в Studio…</p><a href="./">Войти в Wealth Studio</a> <button onclick="location.reload()">Повторить</button></div><main hidden id="app"><header><div class=row><b class=brand>VM</b><div><strong>Личный ассистент</strong><br><small><a href="./">← Wealth Studio</a></small></div></div><button id=theme>☾ Тёмная</button></header>
+<div class=row><small id=sync role=status></small><button id=retry hidden>Повторить сохранение</button></div><nav id=nav></nav>
+<section id=work><div class=hero><div><small>БЛИЖАЙШЕЕ СОБРАНИЕ · ХЕЛЬСИНКИ</small><h1><span id=meetDate></span></h1><p><span id=host></span></p></div><a id=out target=_blank rel=noreferrer>Открыть в Outlook ↗</a></div>
+<div class=stats id=stats></div>
+<div class=split><section class=panel><h2 id=heading></h2><input id=q type=search placeholder="Найти объект, номер или исполнителя" aria-label="Поиск"><div class=row style="margin:10px 0"><select id=stage aria-label="Этап"></select><select id=who aria-label="Исполнитель"></select></div><small id=count></small><div class=list id=list></div></section><aside class=panel id=detail></aside></div></section>
+<section class=panel id=agenda hidden><h2>Вопросы к собранию</h2><p><span id=when></span></p><div class=row><button id=allMeet>Добавить карточки к собранию</button><button id=copy>Копировать повестку</button><button onclick="window.print()">Печать / PDF</button></div><div id=questions></div></section>
+<section id=memory hidden><div class=panel><h2>Память проектов</h2><div class=row><select id=scope aria-label="Группа проектов"><option value=ha>Home Assistant</option><option value=all>Все проекты</option></select><button id=reloadMemory>Обновить</button><a href="./ai-projects.html">AI Projects ↗</a></div><input id=memorySearch type=search placeholder="Найти проект, версию или задачу"><p id=memoryInfo role=status></p></div><div id=memoryResult style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px;margin-top:16px;overflow-wrap:anywhere"></div></section><section id=docs class=split hidden><div class=panel><h2>Просмотр документа</h2><p>Выбери PDF или изображение с устройства. Просмотр работает локально.</p><input id=file type=file accept="application/pdf,image/jpeg,image/png"><div id=preview></div></div><div class=panel><h2>Согласование</h2><p>Открой реестр и сверь имя файла в C, папку в D и основание в E. Решение выбирай в F. Ссылка на проверенную копию появится в H.</p><a class=primary target=_blank rel=noreferrer id=link0>Открыть реестр ↗</a> <a target=_blank rel=noreferrer id=link1>Входящие ↗</a><p class=hint>Если папка выбрана неверно, отметь «Неверно». Строки «Нужна проверка» требуют уточнения.</p></div></section>
+<section class=panel id=notes hidden><h2>Новое поручение</h2><p>Личная запись в закрытой Studio. Для изменения Planner или отправки письма согласуй текст в ChatGPT.</p><form id=add><label>Что нужно сделать</label><input required name=task maxlength=300><label>Ответственный</label><input name=person><label>Объект или личное дело</label><input name=site><label>Срок, если известен</label><input type=date name=date><label>Как оформить</label><select name=route><option>Личный контроль</option><option>Только Planner</option><option>Только почта</option><option>Planner и почта</option></select><label>Отправитель</label><select name=sender id=sender></select><p></p><button class=primary>Добавить в личный список</button></form><div id=local></div></section>
+<footer class=muted id=foot></footer></main><div role=status id=feedback></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2"></script><script>
+const el=id=>document.getElementById(id)
+const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const day=s=>s?s.split('-').reverse().join('.'):'Без срока'
+const stages=['Гарантия','Сдача и ввод','Строительство','Подготовка строительства','Развитие проектов']
+let data=[],meeting,snap,state={agenda:[],memo:{},custom:[],dark:false,off:[]}
+let client,uid,version,timer,delay,dirty=0,saving=false,conflict=false,locked=false
+function notice(s){el('feedback').textContent=s;clearTimeout(timer);timer=setTimeout(()=>el('feedback').textContent='',2500)}
+function save(){dirty++;el('sync').textContent=conflict?'Изменения не сохранены. Открыта более новая версия.':'Сохраняю…';clearTimeout(delay);delay=setTimeout(flush,350)}
+async function flush(){
+ if(!dirty||saving||conflict||locked)return
+ saving=true
+ const mark=dirty
+ try{
+ const r=await client.from('studio_assistant').update({preferences:JSON.parse(JSON.stringify(state)),revision:version+1}).eq('owner_id',uid).eq('revision',version).select('revision').maybeSingle()
+ if(r.error)throw r.error
+ if(!r.data||r.data.revision!==version+1){conflict=true;el('sync').textContent='Версия изменилась. Скопируй несохранённые записи и обнови страницу.';el('retry').hidden=true;return}
+ version=r.data.revision
+ el('retry').hidden=true
+ if(dirty===mark){dirty=0;el('sync').textContent='Сохранено в Studio'}else setTimeout(flush,0)
+ }catch{el('sync').textContent='Не сохранено. Проверь связь и повтори.';el('retry').hidden=false}
+ finally{saving=false}
+}
+el('retry').onclick=flush
+window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}})
+document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()})
+function lock(){locked=true;el('app').hidden=true;el('app').replaceChildren();el('gate').hidden=false;el('msg').textContent='Открой Studio и войди в свою учётную запись.'}
+window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
+async function boot(){
+ client=window.supabase.createClient('https://hlrvwzqwxqmycuttvzbx.supabase.co','sb_publishable_RBRKa6zqrw7-CW77RW__QQ_vrqebWCp',{auth:{detectSessionInUrl:false}})
+ const auth=await client.auth.getUser()
+ if(!auth.data.user)return lock()
+ uid=auth.data.user.id
+ client.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'||session?.user?.id!==uid)lock()})
+ const r=await client.from('studio_assistant').select('snapshot,preferences,revision').eq('owner_id',uid).maybeSingle()
+ if(locked)return
+ if(r.error)throw r.error
+ if(!r.data)return lock()
+ version=r.data.revision;snap=r.data.snapshot;data=snap.data;meeting=snap.meeting
+ Object.assign(state,r.data.preferences)
+ el('meetDate').textContent=day(snap.due)+' · '+snap.time
+ el('host').textContent='Viikkopalaveri · '+snap.organizer
+ el('when').textContent=el('meetDate').textContent+' · '+snap.organizer
+ snap.senders.forEach(x=>el('sender').add(new Option(x,x)))
+ snap.links.forEach((v,i)=>{if(/^https:\/\/(docs|drive)\.google\.com\//.test(v))el('link'+i).href=v})
+ el('foot').textContent='Planner и Outlook на '+day(snap.date)+'. Снимок без автообновления. Вопросы, заметки, поручения и тема сохраняются в Studio. Отправки писем и записи в Planner нет.'
+ el('sync').textContent='Снимок на '+day(snap.date)+' · Личные настройки загружены'
+ theme();el('out').href=meeting
+ for(const name of [...new Set(data.flatMap(t=>t[5]))].sort())el('who').add(new Option(name,name))
+ page('work');el('gate').hidden=true;el('app').hidden=false
+}
+function theme(){document.body.classList.toggle('dark',state.dark);el('theme').textContent=state.dark?'☀ Светлая':'☾ Тёмная'}
+el('theme').onclick=()=>{state.dark=!state.dark;theme();save()}
+theme()
+const pages={work:'Карточки',agenda:'Повестка',notes:'Поручения',memory:'Память HA',docs:'Документы'}
+function page(id){
+ el('detail').classList.remove('mobile')
+ el('nav').replaceChildren()
+ for(const [k,v] of Object.entries(pages)){
+ el(k).hidden=k!==id
+ const btn=document.createElement('button');btn.textContent=v+(k==='agenda'?' · '+state.agenda.length:'')
+ btn.className=k===id?'on':'';btn.onclick=()=>page(k);el('nav').append(btn)
+ }
+ if(id==='agenda')agenda();if(id==='memory')loadMemory()
+ if(id==='notes')localList()
+ if(id==='work')render()
+}
+const template=t=>/blankko|kopioi alkaviin/i.test(t[1])
+const groups=['Открытые','К собранию','Мои открытые','Все карточки']
+const tests=[t=>t[3]<100,t=>t[3]<100&&t[4]===snap.due,t=>t[3]<100&&t[5].includes(snap.owner),()=>true]
+let mode=2,selected=null
+el('stage').add(new Option('Все этапы',''))
+stages.forEach((s,i)=>el('stage').add(new Option(s,i)))
+el('who').add(new Option('Все исполнители',''))
+el('who').add(new Option('Без исполнителя','-'))
+for(const name of [...new Set(data.flatMap(t=>t[5]))].sort())el('who').add(new Option(name,name))
+function filter(i){mode=i;el('stage').value=el('who').value=el('q').value='';selected=null;render()}
+function render(){
+ el('stats').innerHTML=groups.map((s,i)=>'<button class="'+(mode===i?'on':'')+'" onclick="filter('+i+')"><b>'+data.filter(tests[i]).length+'</b>'+s+'</button>').join('')
+ const q=el('q').value.trim().toLowerCase(),stage=el('stage').value,who=el('who').value
+ const list=data.filter(t=>tests[mode](t)&&(stage===''||t[2]===+stage)&&(!who||(who==='-'?!t[5].length:t[5].includes(who)))&&[t[1],...t[5]].join(' ').toLowerCase().includes(q))
+ el('heading').textContent=groups[mode]
+ el('count').textContent='Найдено '+list.length+' · Выбери карточку для действий'
+ if(!list.includes(selected))selected=list[0]
+ el('list').innerHTML=list.map(t=>'<button class="item '+(selected===t?'selected':'')+'" onclick="pick('+data.indexOf(t)+')"><span class="date '+(t[4]&&t[4]<snap.date&&t[3]<100?'old':'')+'">'+day(t[4])+'</span>'+esc(t[1])+'<small>'+stages[t[2]]+' · '+(template(t)?'Шаблон':t[3]+'%')+(state.agenda.includes(t[0])?' · В повестке':'')+(state.off.includes(t[0])?' · Контроль выключен':'')+'</small></button>').join('')||'<p class=hint>Совпадений нет. Измени поиск или фильтр.</p>'
+ detail()
+}
+for(const id of ['stage','who','q'])el(id).oninput=render
+function pick(i){selected=data[i];render();el('detail').classList.add('mobile');el('detail').scrollTop=0}
+function question(t){
+ if(t[3]===100)return 'Какие результаты подтверждены и остались ли открытые вопросы?'
+ if(t[1]==='Työturvallisuus')return 'Есть ли риски для людей и какие меры уже приняты?'
+ if(t[1]==='Yleiset asiat')return 'Какие общие вопросы требуют решения руководства?'
+ if(t[4]&&t[4]<snap.date)return 'Дата карточки прошла. Что выполнено и какой срок согласовали последним?'
+ return ['Какие гарантийные замечания ещё открыты и кто проверит устранение?','Что осталось для сдачи и кто подтвердит приёмку?','Какие работы запланированы, хватает ли людей и какие допработы ждут согласования?','Что нужно подготовить к выходу бригады?','Какое решение нужно принять и кто отвечает за следующий шаг?'][t[2]]
+}
+function flip(arr,id){const i=arr.indexOf(id);if(i<0)arr.push(id);else arr.splice(i,1)}
+function detail(){
+ const t=selected,box=el('detail')
+ if(!t){box.textContent='Выбери другую подборку';return}
+ const [id,title,b,p,date,people]=t,off=state.off.includes(id),added=state.agenda.includes(id)
+ box.innerHTML='<button class=close onclick="this.parentNode.classList.remove(\'mobile\')">← К списку</button><p class=tag>PLANNER · '+stages[b].toUpperCase()+'</p><h2>'+esc(title)+'</h2><p>'+day(date)+' · '+p+'% в Planner</p><small>Назначены в Planner</small><p>'+esc(people.join(', ')||'Исполнитель не указан')+'</p>'+
+ (template(t)?'<div class=hint>Шаблон для новых объектов</div>':'<label>Вопрос для обсуждения</label><textarea id=ask></textarea><div class=row><button id=toggle class=primary '+(off?'disabled':'')+'>'+(added?'Убрать из повестки':'В повестку')+'</button><button id=watch>'+(off?'Включить':'Выключить')+' местный контроль</button></div>')+
+ '<label>Личная заметка · сохраняется при вводе</label><textarea id=memo placeholder="Что решили, кто проверит и когда"></textarea><div class=row><button id=assign>Подготовить поручение</button><button id=titleCopy>Копировать название</button></div><p></p><small>Местный контроль определяет включение в эту повестку. Настройки сводок и Planner хранятся отдельно.</small>'
+ const m=state.memo[id]??={}
+ el('memo').value=m.note||'';el('memo').oninput=e=>{m.note=e.target.value;save()}
+ if(!template(t)){
+ el('ask').value=m.ask??question(t);el('ask').oninput=e=>{m.ask=e.target.value;save()}
+ el('toggle').onclick=()=>{flip(state.agenda,id);save();el('nav').children[1].textContent='Повестка · '+state.agenda.length;render();notice(added?'Убрано из повестки':'Добавлено в повестку')}
+ el('watch').onclick=()=>{flip(state.off,id);if(added)flip(state.agenda,id);save();render();el('nav').children[1].textContent='Повестка · '+state.agenda.length}
+ }
+ el('titleCopy').onclick=()=>copyText(title)
+ el('assign').onclick=()=>{page('notes');el('add').elements.site.value=title;el('add').elements.task.focus()}
+}
+async function copyText(s){
+ try{await navigator.clipboard.writeText(s);notice('Скопировано')}
+ catch{window.prompt('Выдели и скопируй текст',s)}
+}
+const agendaRows=()=>state.agenda.map(id=>data.find(t=>t[0]===id)).filter(Boolean)
+function lines(t){return [t[1],t[5].join(', ')||'Уточнить ответственного',state.memo[t[0]]?.ask?.trim()||question(t)]}
+function agenda(){
+ el('questions').innerHTML=agendaRows().map((t,i)=>{const [title,names,ask]=lines(t).map(esc);return '<article class=hint><strong>'+title+'</strong><br><small>'+names+'</small><p>'+ask+'</p><button onclick="removeQ('+i+')">Убрать</button></article>'}).join('')||'<p class=hint>Добавь вопросы из карточек или собери повестку по дате одной кнопкой.</p>'
+ el('copy').disabled=!state.agenda.length
+}
+function removeQ(i){state.agenda.splice(i,1);save();page('agenda')}
+el('allMeet').onclick=()=>{state.agenda=[...new Set([...state.agenda,...data.filter(t=>tests[1](t)&&!template(t)&&!state.off.includes(t[0])).map(t=>t[0])])];save();page('agenda')}
+el('copy').onclick=()=>copyText(['Viikkopalaveri · '+day(snap.due),...agendaRows().map(t=>lines(t).join('\n'))].join('\n\n'))
+el('add').onsubmit=e=>{e.preventDefault();const obj=Object.fromEntries(new FormData(e.target));if(!obj.task.trim())return;state.custom.unshift({...obj,status:'В работе'});save();e.target.reset();localList();el('local').scrollIntoView?.()}
+function localList(){
+ el('local').innerHTML='<h3>Личный список · '+state.custom.length+'</h3>'+state.custom.map((o,i)=>'<article class=hint><strong>'+esc(o.task)+'</strong><p>'+esc([o.site,o.person,day(o.date),o.route,o.route.includes('почт')?o.sender:''].filter(Boolean).join(' · '))+'</p><div class=row><select aria-label="Статус" onchange="state.custom['+i+'].status=this.value;save()">'+['В работе','Ожидает проверки','Принято','Отложено'].map(s=>'<option '+(o.status===s?'selected':'')+'>'+s+'</option>').join('')+'</select><button onclick="prepare('+i+')">Копировать запрос для ChatGPT</button><button onclick="removeLocal('+i+')">Удалить</button></div></article>').join('')
+}
+function prepare(i){const o=state.custom[i];copyText(['Подготовь для согласования. Ничего не отправляй и не создавай во внешних системах.',o.route,o.route.includes('почт')?o.sender:'',o.site,o.task,o.person,day(o.date),o.status].filter(Boolean).join('\n'))}
+function removeLocal(i){if(confirm('Удалить эту запись из личного списка на устройстве?')){state.custom.splice(i,1);save();localList()}}
+let url
+el('file').onchange=e=>{
+ const f=e.target.files[0];if(!f)return
+ if(url)URL.revokeObjectURL(url)
+ const box=el('preview');box.replaceChildren()
+ if(!['application/pdf','image/jpeg','image/png'].includes(f.type)){box.textContent='Выбери PDF, PNG или JPEG';return}
+ url=URL.createObjectURL(f);const frame=document.createElement(f.type==='application/pdf'?'iframe':'img');frame.src=url;frame.title='Документ';box.append(frame)
+}
+let memoryData,memRequest=0
+function driveLink(href,label){
+ if(typeof href!=='string'||!/^https:\/\/(docs|drive)\.google\.com\//.test(href))return ''
+ return '<a target="_blank" rel="noopener noreferrer" href="'+esc(href)+'">'+esc(label)+' ↗</a>'
+}
+async function loadMemory(){
+ const generation=++memRequest
+ el('memoryResult').replaceChildren();el('memoryInfo').textContent='Проверяю снимок AI Projects…'
+ memoryData=null
+ try{
+ const r=await client.from('ai_project_dashboard').select('html,source_sha256').eq('owner_id',uid).single()
+ if(r.error||!r.data)throw Error()
+ const {html,source_sha256}=r.data
+ const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(html))),x=>x.toString(16).padStart(2,'0')).join('')
+ if(hash!==source_sha256)throw Error()
+ const marker='<script id="data" type="application/json">',a=html.split(marker)
+ if(a.length!==2)throw Error()
+ const d=JSON.parse(a[1].split('</scr'+'ipt>')[0])
+ if(![d.projects,d.tasks,d.versions].every(Array.isArray))throw Error()
+ if(locked||generation!==memRequest)return
+ memoryData=d;drawMemory()
+ }catch{if(!locked&&generation===memRequest)el('memoryInfo').textContent='Снимок не удалось проверить. Повтори загрузку или открой AI Projects.'}
+}
+function drawMemory(){
+ const d=memoryData;if(!d)return
+ const filter=el('memorySearch').value.toLowerCase().trim(),all=el('scope').value==='all'
+ const ha=/home assistant|home heat|jacuzzi|falcon|shed z15|gpu rigs|energy management|mining (live|report)|интеграции ha/i
+ const keys=[...new Set([...d.projects.map(x=>x.name),...d.versions.map(x=>x.project),...d.tasks.map(x=>x.project)])].filter(k=>k&&(all||ha.test(k)))
+ const rows=[]
+ for(const k of keys){
+ const project=d.projects.find(x=>x.name===k),vs=d.versions.filter(x=>x.project===k),ts=d.tasks.filter(x=>x.project===k)
+ if(filter&&!JSON.stringify([k,project,vs,ts]).toLowerCase().includes(filter))continue
+ const n=rows.length
+ rows.push('<article class="panel"><h2>'+esc(k)+'</h2>'+(project?'<p>'+esc(project.desc)+' · '+esc(project.status)+'</p>':'')+vs.map(v=>'<div class="hint"><b>Версия</b> · '+esc(v.version)+'<p>Установка · '+esc(v.installed)+'</p>Проверка · '+esc(v.check)+'</div>').join('')+ts.map(t=>'<p><b>'+esc(t.status)+'</b> · '+esc(t.task)+(t.date&&t.date!=='—'?' · '+esc(t.date):'')+'</p>').join('')+'<div class="row">'+driveLink(project?.url||vs[0]?.url||ts[0]?.url,'Открыть источник')+'<button data-index="'+n+'">Подготовить поручение</button></div><label>Моя заметка в Studio</label><textarea maxlength="4000" aria-label="Заметка по проекту"></textarea></article>')
+ }
+ el('memoryInfo').textContent='Снимок AI Projects от '+d.date+' · Найдено '+rows.length+'. Состояние оборудования в реальном времени не проверяется.'
+ el('memoryResult').innerHTML=rows.join('')
+ for(const card of el('memoryResult').children){
+ const name=card.querySelector('h2').textContent,key='project:'+name,area=card.querySelector('textarea')
+ area.value=state.memo[key]?.note||''
+ area.oninput=()=>{state.memo[key]={note:area.value};save()}
+ card.querySelector('button').onclick=()=>{page('notes');el('add').elements.site.value=name;el('add').elements.task.focus()}
+ }
+}
+el('reloadMemory').onclick=loadMemory;el('scope').onchange=el('memorySearch').oninput=drawMemory
+
+boot().catch(()=>{el('msg').textContent='Не удалось загрузить личные данные. Проверь вход в Studio и повтори.'})
+</script></html>
