@@ -5,7 +5,13 @@ body.dark{color-scheme:dark;--paper:#101b1b;--card:#1b2b2b;--ink:#edf5ee;--sub:#
 button,input,textarea,select,a{font:inherit;color:inherit;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);max-width:100%;text-decoration:none}button,a{cursor:pointer;display:inline-block;font-weight:550}button:hover,a:hover{border-color:var(--accent)}button.on,.primary{background:var(--accent);color:var(--card);border-color:transparent}header,.row,nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header{justify-content:space-between;margin:22px 0}main{max-width:1320px;padding:0 4vw 50px;margin:auto}strong{font-size:17px}small,.muted{color:var(--sub);font-size:13px}h1,h2,h3,p{margin:0 0 12px}h1{font-size:clamp(28px,4vw,43px);letter-spacing:-1.6px;line-height:1.13}h2{font-size:22px;letter-spacing:-.5px;line-height:1.25}h3{font-size:16px;margin-top:16px}nav{padding-bottom:18px}nav button{background:none;border-color:transparent}.hero{background:#123e36;color:#fff;padding:26px;border-radius:20px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}.hero small{color:#c3dfd1}.hero a{background:#e5efcc;color:#1b3d30;border:none}.hero p{margin:0}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0 22px}.stats button{text-align:left;padding:14px 18px;border-radius:15px}.stats b{font-size:29px;display:block;line-height:1.2}.split{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;align-items:start}.panel{padding:20px;border:1px solid var(--line);border-radius:18px;background:var(--card);min-width:0;overflow-wrap:anywhere}.item{display:block;width:100%;text-align:left;border-radius:0;border:1px solid transparent;border-top-color:var(--line);padding:14px 9px}.item small{display:block;font-weight:400;margin-top:4px}.selected{background:var(--tint);border-radius:10px}.list{overflow:auto;max-height:64vh;margin-top:14px}.date{float:right;color:var(--accent);font-size:13px;margin-left:10px}.old{color:var(--warn)}.row>*{flex:auto}textarea,input{width:100%}textarea{resize:vertical;min-height:86px}label{display:block;font-size:13px;margin:12px 0 6px;color:var(--sub)}.hint{background:var(--tint);border-radius:12px;padding:14px;margin:12px 0}.brand{border-radius:13px;padding:10px;background:#193f36;color:#eddfae;font-family:Georgia;font-size:21px}.tag{color:var(--accent);font-weight:bold;font-size:12px;letter-spacing:1px}.hide,[hidden]{display:none!important}iframe,img{border:none;width:100%;height:62vh;object-fit:contain}footer{margin-top:20px}pre{white-space:pre-wrap;font:inherit}.close{display:none}#feedback{position:fixed;bottom:15px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--card);padding:10px 18px;border-radius:20px;z-index:5}#feedback:empty{display:none}
 @media(max-width:800px){.split{display:block}.stats{grid-template-columns:1fr 1fr}.stats button{padding:10px;font-size:13px}.hero,.panel{padding:16px}nav{flex-wrap:nowrap;overflow-x:auto}nav button{white-space:nowrap}#detail.mobile{position:fixed;inset:0;overflow:auto;z-index:3;border-radius:0;padding:20px 16px 70px}.close{display:block;margin-bottom:16px}#detail:not(.mobile){display:none}.list{max-height:none}#docs .panel{margin-bottom:12px}header{margin:14px 0}.brand{font-size:16px}small{font-size:12px}}
 @media print{body{background:white!important;color:black!important}header,nav,.hero,.stats,button,a,footer,#feedback{display:none!important}.panel{border:0}textarea{display:none}}
-.docLayout,.docBody{display:grid;grid-template-columns:minmax(230px,26%) minmax(0,1fr);gap:14px;margin:14px 0}.docBody{grid-template-columns:minmax(0,1.7fr) minmax(200px,1fr)}#docList{max-height:76vh;overflow:auto}#docDetail{min-width:0}#docDetail h2{font-size:18px}summary{cursor:pointer}@media(max-width:1120px){.docBody{display:flex;flex-direction:column-reverse}}@media(max-width:899px){.docLayout{display:block}#docList{max-height:32vh}}#docs .row>*{flex:0 1 auto}#docs .row h2,#docs #dSearch{flex:1 1 200px}#dFilters{margin:12px 0}#docs select{width:auto}#docs #dFolder{width:100%;font-size:14px}#dMsg{font-size:14px;color:var(--sub)}#docs .docLayout{grid-template-columns:clamp(210px,21vw,290px) minmax(0,1fr)}#docs .docBody{grid-template-columns:minmax(0,1fr) clamp(248px,23vw,324px);align-items:start}#docs iframe{height:74vh;background:#454545}#docList{max-height:82vh}#docs .item{padding:12px;border-radius:10px}#docs .item.selected{background:var(--tint);box-shadow:inset 3px 0 var(--accent)}#docs small{display:block;margin-bottom:6px}#dActions button{width:100%;margin-top:8px}#dActions label{display:flex;align-items:start;gap:8px;font-size:14px}#dActions input{width:19px;height:19px;flex-shrink:0}#docs button:disabled{opacity:.55;cursor:default}#docs .panel{padding:14px}#docs .docBody p{margin:8px 0 14px}#docs .docBody h2{margin-bottom:8px}#docs .docBody .hint{font-size:14px}#docs .docBody{display:grid}#docs .docLayout:has(.wide){grid-template-columns:1fr}#docs .docLayout:has(.wide)>:first-child{display:none}#docDetail.wide .docBody{grid-template-columns:1fr}#docDetail.wide iframe{height:82vh}@media(max-width:980px){#docs .docLayout{display:block}#docList{max-height:24vh}#docs .panel{margin-bottom:10px}}@media(max-width:680px){#docs .docBody{display:block}#docs iframe{height:52vh}#docs .docBody>div+div{margin-top:15px}#docs .row>*{font-size:14px}#docs .row h2{font-size:18px}}</style>
+.docLayout,.docBody{display:grid;grid-template-columns:minmax(230px,26%) minmax(0,1fr);gap:14px;margin:14px 0}.docBody{grid-template-columns:minmax(0,1.7fr) minmax(200px,1fr)}#docList{max-height:76vh;overflow:auto}#docDetail{min-width:0}#docDetail h2{font-size:18px}summary{cursor:pointer}@media(max-width:1120px){.docBody{display:flex;flex-direction:column-reverse}}@media(max-width:899px){.docLayout{display:block}#docList{max-height:32vh}}#docs .row>*{flex:0 1 auto}#docs .row h2,#docs #dSearch{flex:1 1 200px}#dFilters{margin:12px 0}#docs select{width:auto}#docs #dFolder{width:100%;font-size:14px}#dMsg{font-size:14px;color:var(--sub)}#docs .docLayout{grid-template-columns:clamp(210px,21vw,290px) minmax(0,1fr)}#docs .docBody{grid-template-columns:minmax(0,1fr) clamp(248px,23vw,324px);align-items:start}#docs iframe{height:74vh;background:#454545}#docList{max-height:82vh}#docs .item{padding:12px;border-radius:10px}#docs .item.selected{background:var(--tint);box-shadow:inset 3px 0 var(--accent)}#docs small{display:block;margin-bottom:6px}#dActions button{width:100%;margin-top:8px}#dActions label{display:flex;align-items:start;gap:8px;font-size:14px}#dActions input{width:19px;height:19px;flex-shrink:0}#docs button:disabled{opacity:.55;cursor:default}#docs .panel{padding:14px}#docs .docBody p{margin:8px 0 14px}#docs .docBody h2{margin-bottom:8px}#docs .docBody .hint{font-size:14px}#docs .docBody{display:grid}#docs .docLayout:has(.wide){grid-template-columns:1fr}#docs .docLayout:has(.wide)>:first-child{display:none}#docDetail.wide .docBody{grid-template-columns:1fr}#docDetail.wide iframe{height:82vh}@media(max-width:980px){#docs .docLayout{display:block}#docList{max-height:24vh}#docs .panel{margin-bottom:10px}}@media(max-width:680px){#docs .docBody{display:block}#docs iframe{height:52vh}#docs .docBody>div+div{margin-top:15px}#docs .row>*{font-size:14px}#docs .row h2{font-size:18px}}
+.archive-nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+#archiveFolders{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:14px;margin-top:14px}
+.archive-card h3{margin:0}
+.archive-card ul{list-style:none;padding:0;display:grid;gap:8px}
+.archive-card li a{display:block;color:var(--ink);background:var(--tint)}
+</style>
 <div id="gate" style="padding:10vh 6vw;text-align:center"><h1>Личный ассистент</h1><p id="msg">Проверяю вход в Studio…</p><a href="./">Войти в Wealth Studio</a> <button onclick="location.reload()">Повторить</button></div><main hidden id="app"><header><div class=row><b class=brand>VM</b><div><strong>Личный ассистент</strong><br><small><a href="./">← Wealth Studio</a></small></div></div><button id=theme>☾ Тёмная</button></header>
 <div class=row><small id=sync role=status></small><button id=retry hidden>Повторить сохранение</button></div><nav id=nav></nav>
 <section id=work><div class=hero><div><small>БЛИЖАЙШЕЕ СОБРАНИЕ · ХЕЛЬСИНКИ</small><h1><span id=meetDate></span></h1><p><span id=host></span></p></div><a id=out target=_blank rel=noreferrer>Открыть в Outlook ↗</a></div>
@@ -13,11 +19,12 @@ button,input,textarea,select,a{font:inherit;color:inherit;padding:10px 14px;bord
 <div class=split><section class=panel><h2 id=heading></h2><input id=q type=search placeholder="Найти объект, номер или исполнителя" aria-label="Поиск"><div class=row style="margin:10px 0"><select id=stage aria-label="Этап"></select><select id=who aria-label="Исполнитель"></select></div><small id=count></small><div class=list id=list></div></section><aside class=panel id=detail></aside></div></section>
 <section class=panel id=agenda hidden><h2>Вопросы к собранию</h2><p><span id=when></span></p><div class=row><button id=allMeet>Добавить карточки к собранию</button><button id=copy>Копировать повестку</button><button onclick="window.print()">Печать / PDF</button></div><div id=questions></div></section>
 <section id=memory hidden><div class=panel><h2>Память проектов</h2><div class=row><select id=scope aria-label="Группа проектов"><option value=ha>Home Assistant</option><option value=all>Все проекты</option></select><button id=reloadMemory>Обновить</button><a href="./ai-projects.html">AI Projects ↗</a></div><input id=memorySearch type=search placeholder="Найти проект, версию или задачу"><p id=memoryInfo role=status></p></div><div id=memoryResult style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px;margin-top:16px;overflow-wrap:anywhere"></div></section><section id=docs hidden>
+<div class="panel archive-nav" aria-label="Документы"><button type=button id=docInbox>На согласовании</button><button type=button id=docArchive>Архив по папкам</button></div><div id=docInboxPanel>
 <div class="panel"><div class=row><h2 id=docCount>Документы</h2><button id=reloadDocs>Обновить</button><a target=_blank rel=noreferrer id=link1>Входящие ↗</a><a target=_blank rel=noreferrer id=link0>Реестр ↗</a></div>
 <div class=row id=dFilters><select aria-label="Статус документов" id=docFilter><option value="">Все документы</option><option value=open>Ждут решения</option><option value=review>Нужна проверка</option><option value=queued>В обработке</option><option value=hold>Отложены</option><option value=skip>Без копирования</option><option value=done>Сохранены</option></select><input id=dSearch type=search placeholder="Поиск по описанию, папке или строке" aria-label="Поиск документов"></div>
 <div id=dMsg role=status></div></div>
 <div class=docLayout><div class=panel><div id=docList></div></div><div class=panel id=docDetail></div></div>
-<details class=panel><summary>Посмотреть другой PDF или изображение с устройства</summary><input id=file type=file accept="application/pdf,image/jpeg,image/png"><div id=preview></div></details></section>
+<details class=panel><summary>Посмотреть другой PDF или изображение с устройства</summary><input id=file type=file accept="application/pdf,image/jpeg,image/png"><div id=preview></div></details></div><div id=docArchivePanel hidden><div class="panel"><h2>Архив по папкам</h2><p>Здесь собраны ссылки на закрытые папки. В Google Drive можно посмотреть все файлы, которые уже лежат в каждом разделе.</p></div><div id=archiveFolders></div></div></section>
 <section class=panel id=notes hidden><h2>Новое поручение</h2><p>Личная запись в закрытой Studio. Для изменения Planner или отправки письма согласуй текст в ChatGPT.</p><form id=add><label>Что нужно сделать</label><input required name=task maxlength=300><label>Ответственный</label><input name=person><label>Объект или личное дело</label><input name=site><label>Срок, если известен</label><input type=date name=date><label>Как оформить</label><select name=route><option>Личный контроль</option><option>Только Planner</option><option>Только почта</option><option>Planner и почта</option></select><label>Отправитель</label><select name=sender id=sender></select><p></p><button class=primary>Добавить в личный список</button></form><div id=local></div></section>
 <footer class=muted id=foot></footer></main><div role=status id=feedback></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2"></script><script>
@@ -69,12 +76,62 @@ async function boot(){
  el('sync').textContent='Снимок на '+day(snap.date)+' · Личные настройки загружены'
  theme();el('out').href=meeting
  for(const name of [...new Set(data.flatMap(t=>t[5]))].sort())el('who').add(new Option(name,name))
- page(location.hash==='#documents'?'docs':'work');el('gate').hidden=true;el('app').hidden=false
+ page(['#archive','#documents'].includes(location.hash)?'docs':'work');el('gate').hidden=true;el('app').hidden=false
 }
 function theme(){document.body.classList.toggle('dark',state.dark);el('theme').textContent=state.dark?'☀ Светлая':'☾ Тёмная'}
 el('theme').onclick=()=>{state.dark=!state.dark;theme();save()}
 theme()
 const pages={work:'Карточки',agenda:'Повестка',notes:'Поручения',memory:'Память HA',docs:'Документы'}
+let archiveOpen=location.hash==='#archive'
+function showDocumentSection(openArchive=archiveOpen){
+ archiveOpen=openArchive
+ el('docArchivePanel').hidden=!openArchive
+ el('docInboxPanel').hidden=openArchive
+ for(const [id,active] of [['docInbox',!openArchive],['docArchive',openArchive]]){
+  el(id).classList.toggle('on',active)
+  el(id).setAttribute('aria-pressed',String(active))
+ }
+ if(openArchive)drawArchive()
+ else documentsView()
+}
+function drawArchive(){
+ const container=el('archiveFolders')
+ container.replaceChildren()
+ const groups=snap.archive
+ if(!Array.isArray(groups)||!groups.length){
+  container.textContent='Список папок пока недоступен.'
+  return
+ }
+ for(const group of groups){
+  if(!/^[a-zA-Z0-9_-]+$/.test(group.id)||!Array.isArray(group.items))continue
+  const card=document.createElement('article')
+  card.className='panel archive-card'
+  const head=document.createElement('div')
+  head.className='row'
+  const title=document.createElement('h3')
+  title.textContent=group.label
+  head.append(title,folderLink(group.id,'Открыть архив'))
+  const list=document.createElement('ul')
+  for(const item of group.items){
+   if(!/^[a-zA-Z0-9_-]+$/.test(item.id))continue
+   const entry=document.createElement('li')
+   entry.append(folderLink(item.id,item.name))
+   list.append(entry)
+  }
+  card.append(head,list)
+  container.append(card)
+ }
+}
+function folderLink(id,label){
+ const a=document.createElement('a')
+ a.href='https://drive.google.com/drive/folders/'+id
+ a.textContent=label+' ↗'
+ a.target='_blank'
+ a.rel='noopener noreferrer'
+ return a
+}
+el('docInbox').onclick=()=>showDocumentSection(false)
+el('docArchive').onclick=()=>showDocumentSection(true)
 let docRow=null,docs=[],busy=false,request=0
 const docTable='studio_intake'
 const docState=x=>x.phase==='done'?'done':x.phase==='blocked'?'review':x.phase==='superseded'?'old':x.phase==='checking'||['confirm','review'].includes(x.choice)?'queued':x.choice==='open'&&!x.suggested?'review':x.choice
@@ -173,7 +230,7 @@ el('docFilter').onchange=()=>paintDocs()
 el('dSearch').oninput=()=>paintDocs()
 
 function page(id){
- if(id==='docs')documentsView()
+ if(id==='docs')showDocumentSection()
  el('detail').classList.remove('mobile')
  el('nav').replaceChildren()
  for(const [k,v] of Object.entries(pages)){
