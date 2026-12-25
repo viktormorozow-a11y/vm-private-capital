@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>VM Private Capital — Wealth Studio v8.6.8</title>
+<title>VM Private Capital — Wealth Studio v8.6.9</title>
 <style>
 
 :root{
@@ -2036,7 +2036,7 @@ html[data-theme="dark"]:is([data-vm-glass="aurora"],[data-vm-glass="ice"],[data-
       <a class="mobile-more-item" href="./fitness/"><span class="mi">↗</span><span><b>Fitness Studio</b><small>Private Suite</small></span><span class="arrow">›</span></a>
       <a class="mobile-more-item" id="suiteMiningMore" href="https://mining-finance.viktor-morozow.workers.dev/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer" title="Открыть Mining Finance в новой вкладке" aria-label="Mining Finance — открыть в новой вкладке"><span class="mi" aria-hidden="true">⛏</span><span><b>Mining Finance</b><small>Фермы, доходы и расходы</small></span><span class="arrow" aria-hidden="true">↗</span></a>
     </div>
-    <div class="mobile-card-sub" style="text-align:center;margin:14px 0 0">VM Wealth Studio <span id="mobileVersionLabel">v8.6.8</span></div>
+    <div class="mobile-card-sub" style="text-align:center;margin:14px 0 0">VM Wealth Studio <span id="mobileVersionLabel">v8.6.9</span></div>
   </aside>
   <div id="mobileChartTooltip" class="mobile-chart-tooltip" role="tooltip"></div>
 </div>
@@ -2086,7 +2086,7 @@ html[data-theme="dark"]:is([data-vm-glass="aurora"],[data-vm-glass="ice"],[data-
       <div class="eyebrow">CLOUD SYNC</div>
       <div class="shield-row">
         <div class="shield-icon" id="cloudShieldIcon">○</div>
-        <div class="cloud-card-copy"><b id="cloudSidebarTitle">Проверяю облако…</b><div class="muted small" id="cloudSidebarSub">VM Wealth Studio v8.6.8</div></div>
+        <div class="cloud-card-copy"><b id="cloudSidebarTitle">Проверяю облако…</b><div class="muted small" id="cloudSidebarSub">VM Wealth Studio v8.6.9</div></div>
       </div>
       <button class="btn secondary cloud-account-btn" id="cloudAccountBtn">Вход и синхронизация</button>
     </div>
@@ -2115,7 +2115,7 @@ html[data-theme="dark"]:is([data-vm-glass="aurora"],[data-vm-glass="ice"],[data-
   <main class="main">
     <header class="topbar">
       <div>
-        <div class="eyebrow">PERSONAL CAPITAL CONTROL <span class="app-version-badge">v8.6.8</span></div>
+        <div class="eyebrow">PERSONAL CAPITAL CONTROL <span class="app-version-badge">v8.6.9</span></div>
         <h1 id="viewTitle">Обзор капитала</h1>
         <div id="todayText" class="muted"></div><div class="topbar-subtitle">Планируйте капитал, сравнивайте сценарии и контролируйте будущие выплаты.</div>
       </div>
@@ -2696,7 +2696,7 @@ html[data-theme="dark"]:is([data-vm-glass="aurora"],[data-vm-glass="ice"],[data-
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script>
 
-const APP_VERSION='v8.6.8';
+const APP_VERSION='v8.6.9';
 const BACKUP_SCHEMA_VERSION=2;
 const SUPABASE_URL='https://hlrvwzqwxqmycuttvzbx.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_RBRKa6zqrw7-CW77RW__QQ_vrqebWCp';
@@ -2705,6 +2705,10 @@ const STORAGE_KEY_V4='vm_private_capital_data_v4';
 const CLOUD_DIRTY_KEY='vm_cloud_dirty_v1';
 const CLOUD_LOCAL_SAVED_AT='vm_cloud_local_saved_at_v1';
 const CLOUD_REVISION_KEY='vm_cloud_revision_v1';
+const CLOUD_BASE_KEY='vm_cloud_base_v2';
+const CLOUD_TAB_DRAFT_KEY='vm_cloud_tab_draft_v2';
+// Only presentation controls, never transactions, balances, or calculation settings.
+const CLOUD_VIEW_FIELDS=new Set(['theme','dashboardRange','dashboardCustomFrom','dashboardCustomTo','nordeaRange','nordeaCustomFrom','nordeaCustomTo','nordeaAccount','aktiaRange','aktiaCustomFrom','aktiaCustomTo','analyticsRange']);
 const uid=()=> (crypto.randomUUID?crypto.randomUUID():'id-'+Date.now()+'-'+Math.random().toString(16).slice(2));
 const pad2=n=>String(n).padStart(2,'0');
 const localISODate=d=>`${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
@@ -2777,6 +2781,8 @@ applyTheme(state.settings.theme,false);
 let saveTimer=null,withdrawalResultsReady=false;
 let cloudSaveTimer=null,cloudPullTimer=null,bankAutoPullTimer=null,cloudUser=null,cloudLastSync=null,cloudRevision=null,cloudBusy=false,bankAutoPullBusy=false,suppressCloudSave=false,cloudModuleAccess=null,btcSyncTimer=null,btcSyncInFlight=null;
 let localStateGeneration=0;
+let cloudPending=localStorage.getItem(CLOUD_DIRTY_KEY)==='1',cloudConflict=null,cloudBase=null;
+const cloudCopy=value=>JSON.parse(JSON.stringify(value));
 const supabaseClient=(window.supabase&&window.supabase.createClient)
   ? window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}})
   : null;
@@ -2902,22 +2908,145 @@ function loadState(){
  }catch(e){return defaultState()}
 }
 function persistState(options={}){
+ if(!options.localOnly){
+   localStateGeneration++;cloudPending=true;
+   // Each browser tab retains its own draft even when another tab writes localStorage.
+   writeCloudTabDraft();
+ }
  try{
    const raw=JSON.stringify(state);
    localStorage.setItem(STORAGE_KEY_V4,raw);
-   // Remove the legacy duplicate after a successful write; loadState still supports old installations.
    try{localStorage.removeItem(STORAGE_KEY)}catch(_e){}
    if(raw.length>4000000 && typeof toast==='function')toast('Внимание: локальная база стала большой. Сделайте JSON-резервную копию.');
-   if(!options.localOnly){localStateGeneration++;localStorage.setItem(CLOUD_DIRTY_KEY,'1');localStorage.setItem(CLOUD_LOCAL_SAVED_AT,new Date().toISOString())}
+   if(!options.localOnly){localStorage.setItem(CLOUD_DIRTY_KEY,'1');localStorage.setItem(CLOUD_LOCAL_SAVED_AT,new Date().toISOString());if(cloudRevision!==null)localStorage.setItem(CLOUD_REVISION_KEY,String(cloudRevision))}
  }catch(e){
    console.warn('Storage error',e);
    try{if(typeof toast==='function')toast('Ошибка локального сохранения. Сразу сделайте JSON-резервную копию.')}catch(_e){}
+   if(options.localOnly)return false;
  }
- if(!options.localOnly&&!suppressCloudSave)scheduleCloudSave();
+ if(!options.localOnly&&!suppressCloudSave&&!cloudConflict)scheduleCloudSave();
+ return true;
+}
+function writeCloudTabDraft(){
+ if(!cloudUser||!cloudPending)return;
+ try{sessionStorage.setItem(CLOUD_TAB_DRAFT_KEY,JSON.stringify({user:cloudUser.id,revision:cloudRevision,payload:state,base:cloudBase}))}catch(e){console.warn('Tab draft storage unavailable',e)}
+}
+function readCloudTabDraft(userId){
+ try{const item=JSON.parse(sessionStorage.getItem(CLOUD_TAB_DRAFT_KEY)||'null');return item?.user===userId&&item.payload&&typeof item.payload==='object'?item:null}catch(_e){return null}
+}
+function clearCloudTabDraft(){try{sessionStorage.removeItem(CLOUD_TAB_DRAFT_KEY)}catch(_e){}}
+function cloudSortedJson(value){
+ return JSON.stringify(value,(_key,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
+}
+function cloudFinancialJson(value){
+ const settings={...value?.settings};for(const k of CLOUD_VIEW_FIELDS)delete settings[k];
+ return cloudSortedJson({...value,settings});
+}
+async function cloudFingerprint(value){
+ if(!globalThis.crypto?.subtle||!globalThis.TextEncoder)return null;
+ const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(cloudFinancialJson(value)));
+ return Array.from(new Uint8Array(bytes),x=>x.toString(16).padStart(2,'0')).join('');
+}
+function readCloudBase(user,revision){
+ if(cloudBase?.user===user&&cloudBase.revision===revision)return cloudBase;
+ try{const b=JSON.parse(localStorage.getItem(CLOUD_BASE_KEY)||'null');return b?.user===user&&b.revision===revision&&b.hash?b:null}catch(_e){return null}
+}
+async function rememberCloudBase(payload,revision,user){
+ try{
+   const hash=await cloudFingerprint(payload);if(!hash||cloudUser?.id!==user||cloudRevision!==revision)return;
+   cloudBase={user,revision,hash};
+   // Do not replace a more recent base already saved by another tab.
+   const saved=JSON.parse(localStorage.getItem(CLOUD_BASE_KEY)||'null');
+   if(saved?.user!==user||Number(saved.revision)<=revision)localStorage.setItem(CLOUD_BASE_KEY,JSON.stringify(cloudBase));
+   if(cloudPending)writeCloudTabDraft();
+ }catch(e){console.warn('Cloud comparison base unavailable',e)}
+}
+function cloudDifferentSections(local,remote){
+ const a=JSON.parse(cloudFinancialJson(local)),b=JSON.parse(cloudFinancialJson(remote));
+ return [...new Set([...Object.keys(a),...Object.keys(b)])].filter(k=>cloudSortedJson(a[k])!==cloudSortedJson(b[k]));
+}
+function cloudSharedDraftMatches(previous){
+ // The global copy may belong to another still-open, unsaved tab. Never clear that draft.
+ try{
+   if(localStorage.getItem(CLOUD_DIRTY_KEY)!=='1')return true;
+   const raw=localStorage.getItem(STORAGE_KEY_V4)||localStorage.getItem(STORAGE_KEY);
+   return !!raw&&cloudFinancialJson(normalizeState(JSON.parse(raw)))===cloudFinancialJson(previous);
+ }catch(_e){return false}
+}
+function setCloudConflict(data,reason=''){
+ clearTimeout(cloudSaveTimer);cloudSaveTimer=null;
+ cloudPending=true;
+ cloudConflict={localRevision:cloudRevision,remoteRevision:data?Number(data.revision):null,remote:data?cloudCopy(data.payload):null,reason};
+ writeCloudTabDraft();
+ const rev=data?`Локальная версия ${cloudRevision??'неизвестна'}, облачная ${data.revision}. `:'';
+ setCloudStatus('err','Требуется сверка версий',rev+'Локальные данные сохранены. Автозапись приостановлена; откройте синхронизацию для сверки.');
+ return 'conflict';
+}
+async function adoptCloudCopy(data,{keepViews=false}={}){
+ const previous=state,remote=normalizeState(cloudCopy(data.payload||defaultState())),next=cloudCopy(remote),user=cloudUser?.id;
+ if(keepViews)for(const k of CLOUD_VIEW_FIELDS)if(Object.prototype.hasOwnProperty.call(previous.settings||{},k))next.settings[k]=previous.settings[k];
+ const ownsShared=cloudSharedDraftMatches(previous);
+ state=next;
+ if(ownsShared&&!persistState({localOnly:true})){state=previous;return setCloudConflict(data,'Локальное хранилище недоступно')}
+ cloudRevision=Number(data.revision);cloudLastSync=data.updated_at;cloudPending=false;cloudConflict=null;clearCloudTabDraft();clearTimeout(cloudSaveTimer);cloudSaveTimer=null;
+ if(ownsShared){localStorage.setItem(CLOUD_REVISION_KEY,String(cloudRevision));localStorage.setItem('vm_cloud_last_sync',cloudLastSync||'');localStorage.removeItem(CLOUD_DIRTY_KEY)}
+ withdrawalResultsReady=false;renderAll();setCloudStatus('ok','Облако синхронизировано',`${cloudUser?.email||''} · ${cloudTimeText()}`);
+ await rememberCloudBase(remote,cloudRevision,user);
+ return 'adopted';
+}
+async function reconcileCloudCopy(data){
+ if(!data||!data.payload)return setCloudConflict(null,'Облачная копия не найдена');
+ const user=cloudUser?.id,generation=localStateGeneration,local=cloudCopy(state),remote=normalizeState(cloudCopy(data.payload));
+ // Same financial content (including known presentation-only differences): no server write is necessary.
+ if(cloudFinancialJson(local)===cloudFinancialJson(remote))return adoptCloudCopy(data,{keepViews:true});
+ const base=readCloudBase(user,cloudRevision);
+ if(base){
+   const [localHash,remoteHash]=await Promise.all([cloudFingerprint(local),cloudFingerprint(remote)]);
+   if(user!==cloudUser?.id||generation!==localStateGeneration)return setCloudConflict(data,'Данные изменились во время сверки');
+   if(localHash&&localHash===base.hash)return adoptCloudCopy(data,{keepViews:true});
+   if(remoteHash&&remoteHash===base.hash){
+     // Only the local financial data changed; a CAS save against the freshly read revision is safe.
+     cloudRevision=Number(data.revision);cloudLastSync=data.updated_at;cloudConflict=null;cloudPending=true;
+     if(cloudSharedDraftMatches(local))localStorage.setItem(CLOUD_REVISION_KEY,String(cloudRevision));
+     writeCloudTabDraft();await rememberCloudBase(remote,cloudRevision,user);scheduleCloudSave(180);
+     return 'rebased';
+   }
+ }
+ // No known common base, or both financial versions changed. Never guess which is right.
+ return setCloudConflict(data);
+}
+async function fetchCloudCopy(user){
+ const {data,error}=await supabaseClient.from('user_data').select('payload,updated_at,revision').eq('user_id',user).maybeSingle();
+ if(error)throw error;if(cloudUser?.id!==user)throw new Error('Облачная сессия изменилась');return data;
+}
+function resumeCloudReaders(){
+ if(cloudConflict)return;
+ scheduleBtcWalletSync();setTimeout(()=>pullBankAutoImports({showToast:false}),180);setTimeout(()=>pullBtcDailyCache(),350);setTimeout(()=>pullServerBtcLedger({silent:true}),650);setTimeout(commitBtcDateRepairIfNeeded,1700);
+}
+function openCloudRecoveryDb(){
+ return new Promise((resolve,reject)=>{
+   if(!globalThis.indexedDB){reject(new Error('Резервное хранилище браузера недоступно'));return}
+   const request=indexedDB.open('vm_wealth_cloud_recovery_v1',1);
+   request.onupgradeneeded=()=>request.result.createObjectStore('backups',{keyPath:'id'});
+   request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error||new Error('Ошибка резервного хранилища'));request.onblocked=()=>reject(new Error('Резервное хранилище заблокировано'));
+ });
+}
+async function archiveCloudDraft(){
+ const record={id:uid(),user:cloudUser.id,localRevision:cloudRevision,remoteRevision:cloudConflict?.remoteRevision??null,...buildBackupEnvelope()};
+ const db=await openCloudRecoveryDb();
+ try{await new Promise((resolve,reject)=>{const tx=db.transaction('backups','readwrite');tx.objectStore('backups').put(record);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error('Резервная копия не сохранена'))})}finally{db.close()}
+ return record;
+}
+async function downloadCloudRecovery(){
+ const db=await openCloudRecoveryDb();let records;
+ try{records=await new Promise((resolve,reject)=>{const req=db.transaction('backups','readonly').objectStore('backups').getAll();req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}finally{db.close()}
+ const mine=records.filter(r=>r.user===cloudUser?.id).sort((a,b)=>String(b.exportedAt).localeCompare(String(a.exportedAt)));
+ if(!mine.length)return toast('Восстановительных копий пока нет');
+ const {user,id,...backup}=mine[0];downloadBlob(new Blob([JSON.stringify(backup,null,2)],{type:'application/json'}),`capital-studio-recovery-${todayISO()}.json`);
 }
 function saveState(render=true){persistState();if(render)renderAll()}
 function commitBtcDateRepairIfNeeded(){
- if(!state.settings?.btcFinlandDateRepairPending||!cloudUser)return;
+ if(!state.settings?.btcFinlandDateRepairPending||!cloudUser||cloudConflict)return;
  if(cloudBusy){setTimeout(commitBtcDateRepairIfNeeded,1100);return;}
  delete state.settings.btcFinlandDateRepairPending;
  // Safe optimistic revision write; no balance, price or TXID is recalculated.
@@ -2925,7 +3054,7 @@ function commitBtcDateRepairIfNeeded(){
 }
 function queueSave(){clearTimeout(saveTimer);saveTimer=setTimeout(()=>persistState(),350)}
 function scheduleCloudSave(delay=900){
- if(!cloudUser||!supabaseClient)return;
+ if(!cloudUser||!supabaseClient||!cloudPending||cloudConflict)return;
  clearTimeout(cloudSaveTimer);
  cloudSaveTimer=setTimeout(async()=>{
    cloudSaveTimer=null;
@@ -2938,10 +3067,11 @@ function hasMeaningfulLocalData(s){
  return !!((s?.portfolios?.length||0)||(s?.snapshots?.length||0)||(s?.flows?.length||0));
 }
 function setCloudStatus(kind,title,sub=''){
+ if(cloudConflict&&kind==='ok')return;
  const icon=q('cloudShieldIcon'),t=q('cloudSidebarTitle'),s=q('cloudSidebarSub'),mode=q('modeStripText');
  if(icon){icon.textContent=kind==='ok'?'✓':kind==='busy'?'↻':kind==='err'?'!':'○';icon.className='shield-icon '+(kind==='ok'?'cloud-ok':kind==='err'?'cloud-err':kind==='busy'?'cloud-busy':'')}
  if(t)t.textContent=title;
- if(s)s.textContent=sub||'VM Wealth Studio v8.6.8';
+ if(s)s.textContent=sub||'VM Wealth Studio v8.6.9';
  if(mode)mode.textContent=cloudUser?'Облако + локальная копия':'Локальная копия';
 }
 function cloudTimeText(){
@@ -2949,51 +3079,74 @@ function cloudTimeText(){
 }
 async function saveCloudState(showToast=true){
  if(!supabaseClient||!cloudUser)return false;
+ if(cloudConflict){if(showToast)toast('Сначала выполните безопасную сверку версий');return false}
+ if(!cloudPending){if(showToast)toast('Нет несохранённых изменений');return true}
  if(cloudBusy){scheduleCloudSave(300);return false}
- const saveGeneration=localStateGeneration;
+ const saveGeneration=localStateGeneration,user=cloudUser.id,expectedRevision=cloudRevision;
  cloudBusy=true;setCloudStatus('busy','Сохраняю в облако…',cloudUser.email||'');
- const payload=JSON.parse(JSON.stringify(state));
+ const payload=cloudCopy(state);
  try{
    let data=null,error=null;
-   if(cloudRevision===null){
-     const res=await supabaseClient.from('user_data').insert({user_id:cloudUser.id,payload,revision:1}).select('updated_at,revision').maybeSingle();data=res.data;error=res.error;
+   if(expectedRevision===null){
+     const res=await supabaseClient.from('user_data').insert({user_id:user,payload,revision:1}).select('updated_at,revision').maybeSingle();data=res.data;error=res.error;
    }else{
-     const nextRevision=Number(cloudRevision)+1;
-     const res=await supabaseClient.from('user_data').update({payload,revision:nextRevision}).eq('user_id',cloudUser.id).eq('revision',cloudRevision).select('updated_at,revision').maybeSingle();data=res.data;error=res.error;
-     if(!error&&!data){const conflict=new Error('На другом устройстве уже сохранена более новая версия. Локальные изменения не перезаписаны.');conflict.code='CLOUD_CONFLICT';throw conflict}
+     const res=await supabaseClient.from('user_data').update({payload,revision:Number(expectedRevision)+1}).eq('user_id',user).eq('revision',expectedRevision).select('updated_at,revision').maybeSingle();data=res.data;error=res.error;
    }
-   if(error)throw error;
-   if(!data)throw new Error('Supabase не вернул подтверждение сохранения.');
-   cloudRevision=Number(data.revision);cloudLastSync=data.updated_at;
-   localStorage.setItem(CLOUD_REVISION_KEY,String(cloudRevision));localStorage.setItem('vm_cloud_last_sync',cloudLastSync||'');
-   if(localStateGeneration===saveGeneration){localStorage.removeItem(CLOUD_DIRTY_KEY)}else{localStorage.setItem(CLOUD_DIRTY_KEY,'1');scheduleCloudSave(180)}
+   if(cloudUser?.id!==user)return false;
+   if((!error&&!data)||(expectedRevision===null&&String(error?.code)==='23505')){
+     // A zero-row conditional update or duplicate initial insert must be reconciled, not retried blindly.
+     try{
+       const remote=await fetchCloudCopy(user),result=await reconcileCloudCopy(remote);
+       if(result==='adopted'){resumeCloudReaders();if(showToast)toast('Версии безопасно сверены');return true}
+       if(result==='conflict'&&showToast)toast('Есть различия в данных. Откройте облачную синхронизацию для сверки.');
+       return false;
+     }catch(e){setCloudConflict(null,'Не удалось прочитать облачную версию');return false}
+   }
+   if(error)throw error;if(!data)throw new Error('Supabase не вернул подтверждение сохранения.');
+   cloudRevision=Number(data.revision);cloudLastSync=data.updated_at;cloudConflict=null;
+   cloudPending=localStateGeneration!==saveGeneration;
+   if(cloudSharedDraftMatches(state)){
+     localStorage.setItem(CLOUD_REVISION_KEY,String(cloudRevision));localStorage.setItem('vm_cloud_last_sync',cloudLastSync||'');
+     if(!cloudPending)localStorage.removeItem(CLOUD_DIRTY_KEY);
+   }
+   if(cloudPending){writeCloudTabDraft();scheduleCloudSave(180)}else clearCloudTabDraft();
+   await rememberCloudBase(normalizeState(cloudCopy(payload)),cloudRevision,user);
    setCloudStatus('ok','Облако синхронизировано',`${cloudUser.email||''} · ${cloudTimeText()}`);
    if(showToast)toast('Сохранено в облако');return true;
  }catch(e){
-   console.error('Cloud save error',e);localStorage.setItem(CLOUD_DIRTY_KEY,'1');
-   const conflict=e?.code==='CLOUD_CONFLICT';
-   setCloudStatus('err',conflict?'Конфликт версий':'Облако временно недоступно',conflict?e.message:`${e?.message||'Проверьте интернет'} · локально сохранено`);
-   if(showToast)toast(conflict?'Обнаружена более новая облачная версия. Сделайте backup перед загрузкой.':'Локально сохранено. Облако синхронизируется позже.');return false;
+   console.error('Cloud save error',e);cloudPending=true;writeCloudTabDraft();
+   setCloudStatus('err','Облако временно недоступно',`${e?.message||'Проверьте интернет'} · локально сохранено`);
+   if(showToast)toast('Локально сохранено. Облако синхронизируется позже.');return false;
  }finally{cloudBusy=false}
 }
+async function checkCloudConflict(){
+ if(!supabaseClient||!cloudUser||cloudBusy)return false;
+ cloudBusy=true;
+ try{
+   const data=await fetchCloudCopy(cloudUser.id),result=await reconcileCloudCopy(data);
+   if(result==='adopted')resumeCloudReaders();return result!=='conflict';
+ }catch(e){setCloudConflict(null,'Не удалось прочитать облачную версию');return false}
+ finally{cloudBusy=false}
+}
 async function loadCloudState({force=false,showToast=true}={}){
- if(!supabaseClient||!cloudUser)return false;
+ if(!supabaseClient||!cloudUser||cloudBusy)return false;
+ const user=cloudUser.id,generation=localStateGeneration;
  cloudBusy=true;setCloudStatus('busy','Загружаю из облака…',cloudUser.email||'');
  try{
-   const {data,error}=await supabaseClient.from('user_data').select('payload,updated_at,revision').eq('user_id',cloudUser.id).maybeSingle();
-   if(error)throw error;
-   if(!data){
-     cloudRevision=null;localStorage.removeItem(CLOUD_REVISION_KEY);cloudBusy=false;
-     if(hasMeaningfulLocalData(state)){const ok=await saveCloudState(false);if(showToast&&ok)toast('Локальные данные впервые сохранены в облако');return ok}
-     setCloudStatus('ok','Облако подключено',`${cloudUser.email||''} · данных пока нет`);return true;
+   const data=await fetchCloudCopy(user);
+   if(!data)throw new Error('Облачная копия не найдена. Локальные данные не изменены.');
+   if(generation!==localStateGeneration){setCloudConflict(data,'Данные изменились во время загрузки');return false}
+   if(cloudPending){
+     if(!force){const result=await reconcileCloudCopy(data);if(result==='adopted')resumeCloudReaders();return result==='adopted'}
+     // Explicit cloud replacement is allowed only after a confirmed durable local recovery copy.
+     await archiveCloudDraft();
+     if(generation!==localStateGeneration||cloudUser?.id!==user){setCloudConflict(data,'Данные изменились при резервном копировании');return false}
    }
-   suppressCloudSave=true;state=normalizeState(data.payload||defaultState());persistState({localOnly:true});suppressCloudSave=false;
-   cloudRevision=Number(data.revision||0);cloudLastSync=data.updated_at;
-   localStorage.setItem(CLOUD_REVISION_KEY,String(cloudRevision));localStorage.setItem('vm_cloud_last_sync',cloudLastSync||'');localStorage.removeItem(CLOUD_DIRTY_KEY);
-   withdrawalResultsReady=false;renderAll();setCloudStatus('ok','Облако синхронизировано',`${cloudUser.email||''} · ${cloudTimeText()}`);
-   if(showToast)toast('Данные загружены из облака');scheduleBtcWalletSync();setTimeout(()=>pullBankAutoImports({showToast:false}),180);setTimeout(()=>pullBtcDailyCache(),350);setTimeout(()=>pullServerBtcLedger({silent:true}),650);setTimeout(commitBtcDateRepairIfNeeded,1700);return true;
+   const result=await adoptCloudCopy(data);if(result!=='adopted')return false;
+   if(showToast)toast('Данные загружены из облака');resumeCloudReaders();return true;
  }catch(e){
-   suppressCloudSave=false;console.error('Cloud load error',e);setCloudStatus('err','Ошибка облачной загрузки',e?.message||'Проверьте интернет');if(showToast)toast('Не удалось загрузить облачные данные');return false;
+   console.error('Cloud load error',e);if(cloudConflict)setCloudConflict(null,e?.message||'Ошибка загрузки');else setCloudStatus('err','Ошибка облачной загрузки',e?.message||'Проверьте интернет');
+   if(showToast)toast('Не удалось загрузить облачные данные. Локальная копия сохранена.');return false;
  }finally{cloudBusy=false}
 }
 
@@ -3048,7 +3201,7 @@ function vmAutoImportKnownAktiaOwner(imp,requestedOwner){
   return p?.owner==='oy'?'oy':p?.owner==='personal'?'personal':'';
 }
 async function pullBankAutoImports({showToast=false}={}){
-  if(!supabaseClient||!cloudUser||cloudBusy||bankAutoPullBusy)return false;
+  if(!supabaseClient||!cloudUser||cloudConflict||cloudBusy||bankAutoPullBusy)return false;
   bankAutoPullBusy=true;
     let imported=0,pending=0,failed=0,processed=0;const waiting=[],failures=[];
   try{
@@ -3145,7 +3298,7 @@ async function pullBankAutoImports({showToast=false}={}){
 
 let btcDailyCacheBusy=false,btcDailyCacheTimer=null;
 async function pullBtcDailyCache(){
-  if(!supabaseClient||!cloudUser||cloudBusy||btcDailyCacheBusy)return false;
+  if(!supabaseClient||!cloudUser||cloudConflict||cloudBusy||btcDailyCacheBusy)return false;
   btcDailyCacheBusy=true;
   try{
     const {data,error}=await supabaseClient.from('btc_wallet_daily_cache')
@@ -3222,7 +3375,7 @@ function mergeBtcLedgerRecords(records, p){
  return {added,changed};
 }
 async function pullServerBtcLedger({silent=true}={}){
- if(!supabaseClient||!cloudUser||cloudBusy||btcLedgerPullBusy)return false;
+ if(!supabaseClient||!cloudUser||cloudConflict||cloudBusy||btcLedgerPullBusy)return false;
  btcLedgerPullBusy=true;
  try{
    let records=[];
@@ -3344,17 +3497,17 @@ async function enrichRecentBtcPrices(portfolioId=null,{force=false,silent=true}=
   }
 }
 async function pullCloudIfNewer(){
-  if(!supabaseClient||!cloudUser||cloudBusy)return false;
-  if(localStorage.getItem(CLOUD_DIRTY_KEY)==='1')return false;
-  try{
-    const {data,error}=await supabaseClient.from('user_data').select('payload,updated_at,revision').eq('user_id',cloudUser.id).maybeSingle();
-    if(error||!data)return false;
-    const remoteRevision=Number(data.revision||0);
-    if(cloudRevision!==null&&remoteRevision<=Number(cloudRevision))return false;
-    suppressCloudSave=true;state=normalizeState(data.payload||defaultState());persistState({localOnly:true});suppressCloudSave=false;
-    cloudRevision=remoteRevision;cloudLastSync=data.updated_at;localStorage.setItem(CLOUD_REVISION_KEY,String(cloudRevision));localStorage.setItem('vm_cloud_last_sync',cloudLastSync||'');
-    withdrawalResultsReady=false;renderAll();setCloudStatus('ok','Облако синхронизировано',`${cloudUser.email||''} · ${cloudTimeText()}`);scheduleBtcWalletSync();setTimeout(()=>pullBankAutoImports({showToast:false}),180);setTimeout(()=>pullBtcDailyCache(),350);setTimeout(commitBtcDateRepairIfNeeded,1700);return true;
-  }catch(e){suppressCloudSave=false;console.warn('Background cloud pull failed',e);return false}
+ if(!supabaseClient||!cloudUser||cloudBusy||cloudConflict||cloudPending)return false;
+ const generation=localStateGeneration,user=cloudUser.id;
+ cloudBusy=true;
+ try{
+   const data=await fetchCloudCopy(user);if(!data)return false;
+   if(cloudRevision!==null&&Number(data.revision)<=cloudRevision)return false;
+   // Recheck after the network response. A user edit during the fetch must not be overwritten.
+   if(generation!==localStateGeneration||cloudPending){const result=await reconcileCloudCopy(data);if(result==='adopted')resumeCloudReaders();return result==='adopted'}
+   const result=await adoptCloudCopy(data);if(result==='adopted')resumeCloudReaders();return result==='adopted';
+ }catch(e){console.warn('Background cloud pull failed',e);return false}
+ finally{cloudBusy=false}
 }
 function startCloudPulling(){
   clearInterval(cloudPullTimer);clearInterval(bankAutoPullTimer);
@@ -3367,34 +3520,34 @@ function stopCloudPulling(){clearInterval(cloudPullTimer);cloudPullTimer=null;cl
 
 async function handleCloudSession(session,{initial=false}={}){
  cloudUser=session?.user||null;
- if(!cloudUser){cloudModuleAccess=null;cloudRevision=null;applyWealthSuiteAccess(null);setCloudStatus('idle','Облако не подключено','Нажмите для входа · локальная копия сохранена');return {redirected:false}}
+ if(!cloudUser){cloudModuleAccess=null;cloudRevision=null;cloudConflict=null;cloudBase=null;applyWealthSuiteAccess(null);setCloudStatus('idle','Облако не подключено','Нажмите для входа · локальная копия сохранена');return {redirected:false}}
  const accessCheck=await requireWealthAccess(cloudUser);if(accessCheck.redirected)return accessCheck;
  setCloudStatus('busy','Подключаю облако…',cloudUser.email||'');
  if(initial){
-   const {data,error}=await supabaseClient.from('user_data').select('payload,updated_at,revision').eq('user_id',cloudUser.id).maybeSingle();
-   if(error){setCloudStatus('err','Ошибка подключения',error.message);throw error}
-   if(data){
-     const remoteRevision=Number(data.revision||0),localDirty=localStorage.getItem(CLOUD_DIRTY_KEY)==='1';
-     const knownRaw=localStorage.getItem(CLOUD_REVISION_KEY),knownRevision=knownRaw===null?null:Number(knownRaw);
-     cloudLastSync=data.updated_at;
-     if(localDirty&&hasMeaningfulLocalData(state)){
-       if(knownRevision!==null&&knownRevision===remoteRevision){
-         cloudRevision=remoteRevision;localStorage.setItem(CLOUD_REVISION_KEY,String(remoteRevision));localStorage.setItem('vm_cloud_last_sync',cloudLastSync||'');
-         setCloudStatus('busy','Есть локальные изменения','Безопасно отправляю их поверх известной версии');await saveCloudState(false);
-       }else{
-         // Keep the revision this local copy was actually based on. Any automatic save will fail the revision check instead of overwriting newer cloud data.
-         cloudRevision=knownRevision;setCloudStatus('err','Конфликт версий','В облаке другая версия. Локальные изменения сохранены только на этом устройстве — сделайте JSON backup перед загрузкой облака.');
-         startCloudPulling();return {access:cloudModuleAccess,redirected:false,conflict:true};
-       }
-     }else{
-       cloudRevision=remoteRevision;localStorage.setItem(CLOUD_REVISION_KEY,String(remoteRevision));localStorage.setItem('vm_cloud_last_sync',cloudLastSync||'');
-       suppressCloudSave=true;state=normalizeState(data.payload||defaultState());persistState({localOnly:true});suppressCloudSave=false;localStorage.removeItem(CLOUD_DIRTY_KEY);withdrawalResultsReady=false;renderAll();setCloudStatus('ok','Облако синхронизировано',`${cloudUser.email||''} · ${cloudTimeText()}`);
-     }
-   }else if(hasMeaningfulLocalData(state)){
-     cloudRevision=null;localStorage.removeItem(CLOUD_REVISION_KEY);await saveCloudState(false);
-   }else{cloudRevision=null;setCloudStatus('ok','Облако подключено',`${cloudUser.email||''} · готово к синхронизации`)}
+   const user=cloudUser.id,draft=readCloudTabDraft(user);
+   const knownRaw=localStorage.getItem(CLOUD_REVISION_KEY);
+   cloudRevision=draft?draft.revision:(knownRaw===null?null:Number(knownRaw));
+   if(!Number.isFinite(cloudRevision))cloudRevision=null;
+   if(draft){state=normalizeState(cloudCopy(draft.payload));cloudPending=true;cloudBase=draft.base||null;renderAll()}
+   else cloudPending=localStorage.getItem(CLOUD_DIRTY_KEY)==='1';
+   cloudConflict=null;cloudBusy=true;
+   let next='none';
+   try{
+     const data=await fetchCloudCopy(user);
+     if(data){
+       const remoteRevision=Number(data.revision);cloudLastSync=data.updated_at;
+       if(cloudPending){
+         if(cloudRevision!==null&&cloudRevision===remoteRevision){await rememberCloudBase(normalizeState(cloudCopy(data.payload)),remoteRevision,user);next='save'}
+         else next=await reconcileCloudCopy(data);
+       }else next=await adoptCloudCopy(data);
+     }else if(cloudPending||hasMeaningfulLocalData(state)){
+       cloudRevision=null;cloudPending=true;localStorage.removeItem(CLOUD_REVISION_KEY);writeCloudTabDraft();next='save';
+     }else{cloudRevision=null;setCloudStatus('ok','Облако подключено',`${cloudUser.email||''} · готово к синхронизации`)}
+   }finally{cloudBusy=false}
+   if(next==='save')await saveCloudState(false);
+   if(next==='rebased')scheduleCloudSave(180);
  }else setCloudStatus('ok','Облако подключено',`${cloudUser.email||''} · ${cloudTimeText()}`);
- startCloudPulling();scheduleBtcWalletSync();setTimeout(()=>pullBankAutoImports({showToast:true}),180);setTimeout(()=>pullBtcDailyCache(),350);setTimeout(commitBtcDateRepairIfNeeded,1700);return {access:cloudModuleAccess,redirected:false};
+ startCloudPulling();resumeCloudReaders();return {access:cloudModuleAccess,redirected:false,conflict:!!cloudConflict};
 }
 
 function gateMessage(text,kind=''){
@@ -3511,11 +3664,14 @@ function openCloudModal(){
      <div class="cloud-user-line"><span>Аккаунт</span><b>${esc(cloudUser.email||'Пользователь')}</b></div>
      <div class="cloud-user-line"><span>Последняя синхронизация</span><b>${esc(cloudTimeText())}</b></div>
      <div class="cloud-safe-note">Данные хранятся в вашей приватной строке Supabase. В браузере также остаётся локальная резервная копия.</div>
-     <div id="cloudModalMessage" class="cloud-modal-message"></div>
-     <div class="cloud-action-grid">
-       <button class="btn primary" id="cloudSaveNow">Сохранить сейчас</button>
+      ${cloudConflict?`<div class="note"><b>Конфликт сохранения</b><div>Локальная версия: ${esc(cloudConflict.localRevision??'неизвестна')} · облачная: ${esc(cloudConflict.remoteRevision??'не прочитана')}</div><div>Автоматическая запись остановлена. ${cloudConflict.remote?`Отличаются разделы: ${esc(cloudDifferentSections(state,normalizeState(cloudCopy(cloudConflict.remote))).join(', ')||'только представление')}.`:'Нажмите «Повторить сверку».'}</div><div>Две различающиеся финансовые версии не объединяются без подтверждения.</div></div>`:''}
+      <div id="cloudModalMessage" class="cloud-modal-message"></div>
+      <div class="cloud-action-grid">
+        <button class="btn primary" id="cloudSaveNow">${cloudConflict?'Повторить сверку':'Сохранить сейчас'}</button>
        <button class="btn secondary" id="cloudLoadNow">Загрузить из облака</button>
-       <button class="btn secondary" id="cloudExportBackup">Резервная копия JSON</button>
+        <button class="btn secondary" id="cloudExportBackup">Резервная копия JSON</button>
+        ${cloudConflict?.remote?'<button class="btn secondary" id="cloudExportRemote">Скачать облачную копию JSON</button>':''}
+        <button class="btn secondary" id="cloudExportRecovery">Скачать восстановительную копию</button>
        <button class="btn danger" id="cloudSignOut">Выйти</button>
      </div>
    </div>`:`
@@ -3530,10 +3686,12 @@ function openCloudModal(){
      <div class="cloud-login-help">Регистрация новых пользователей отключена в этой версии интерфейса.</div>
    </div>`,'CLOUD');
  if(signed){
-   q('cloudSaveNow').onclick=async()=>{cloudMessage('Сохраняю…');const ok=await saveCloudState(false);cloudMessage(ok?'Готово. Данные сохранены в облаке.':'Ошибка сохранения.',ok?'ok':'err')};
-   q('cloudLoadNow').onclick=async()=>{const dirty=localStorage.getItem(CLOUD_DIRTY_KEY)==='1';const warning=dirty?'Есть локальные изменения, которые ещё не сохранены в облако. Загрузка из облака их перезапишет. Продолжить?':'Заменить локальные данные данными из облака?';if(!confirm(warning))return;localStorage.removeItem(CLOUD_DIRTY_KEY);cloudMessage('Загружаю…');const ok=await loadCloudState({force:true,showToast:false});cloudMessage(ok?'Данные загружены.':'Ошибка загрузки.',ok?'ok':'err')};
+   q('cloudSaveNow').onclick=async()=>{cloudMessage('Выполняю сверку…');const ok=cloudConflict?await checkCloudConflict():await saveCloudState(false);cloudMessage(ok?'Сверка завершена.':'Сверку не удалось завершить. Локальные данные сохранены.',ok?'ok':'err');if(ok&&!cloudConflict)openCloudModal()};
+   q('cloudLoadNow').onclick=async()=>{const warning=cloudPending?'Загрузить облачную версию вместо локальной? Перед заменой будет сохранена отдельная восстановительная копия локальных данных.':'Загрузить актуальные данные из облака?';if(!confirm(warning))return;cloudMessage('Загружаю…');const ok=await loadCloudState({force:true,showToast:false});cloudMessage(ok?'Данные загружены.':'Загрузка остановлена. Локальные данные сохранены.',ok?'ok':'err');if(ok)openCloudModal()};
    q('cloudExportBackup').onclick=exportJSON;
-   q('cloudSignOut').onclick=async()=>{await supabaseClient.auth.signOut();cloudUser=null;cloudRevision=null;stopCloudPulling();closeModal();lockApp();setCloudStatus('idle','Облако не подключено','Требуется вход');toast('Вы вышли из облака')};
+   if(q('cloudExportRemote'))q('cloudExportRemote').onclick=()=>{const payload=cloudConflict?.remote;if(!payload)return;downloadBlob(new Blob([JSON.stringify({schemaVersion:BACKUP_SCHEMA_VERSION,appVersion:APP_VERSION,exportedAt:new Date().toISOString(),payload},null,2)],{type:'application/json'}),`capital-studio-cloud-${todayISO()}.json`)};
+   q('cloudExportRecovery').onclick=()=>downloadCloudRecovery().catch(e=>cloudMessage(e.message||'Не удалось открыть копию','err'));
+   q('cloudSignOut').onclick=async()=>{await supabaseClient.auth.signOut();cloudUser=null;cloudRevision=null;cloudConflict=null;cloudBase=null;stopCloudPulling();closeModal();lockApp();setCloudStatus('idle','Облако не подключено','Требуется вход');toast('Вы вышли из облака')};
  }else{
    const authData=()=>({email:q('cloudEmail').value.trim(),password:q('cloudPassword').value});
    q('cloudSignIn').onclick=async()=>{
@@ -4883,7 +5041,7 @@ async function syncDirectBtcWallet(options={}){
  }catch(e){console.error(e);const refreshedStatus=btcWalletStatusEl(p.id)||status;if(refreshedStatus){refreshedStatus.className='btc-wallet-status warn';refreshedStatus.textContent='Ошибка: '+e.message}if(!silent)toast(`${p.name}: не удалось обновить BTC-кошелёк`)}
 }
 function scheduleBtcWalletSync(){
-  clearTimeout(btcSyncTimer);if(!cloudUser)return;
+  clearTimeout(btcSyncTimer);if(!cloudUser||cloudConflict)return;
   const stale=state.portfolios.some(p=>p.type==='Крипто'&&String(p.btcWalletAddress||'').trim()&&(
     !p.btcWalletLedgerLastSync||!Number.isFinite(Date.parse(p.btcWalletLedgerLastSync))||Date.now()-Date.parse(p.btcWalletLedgerLastSync)>=24*60*60*1000
   ));
@@ -7234,8 +7392,8 @@ applyDeviceMode();
 window.addEventListener('focus',()=>pullCloudIfNewer());
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){pullCloudIfNewer();pullBankAutoImports({showToast:false});scheduleBtcWalletSync();pullBtcDailyCache()}});
 initCloud();
-window.addEventListener('online',()=>{if(cloudUser&&localStorage.getItem(CLOUD_DIRTY_KEY)==='1')saveCloudState(false)});
-setInterval(()=>{if(cloudUser&&localStorage.getItem(CLOUD_DIRTY_KEY)==='1'&&!cloudBusy)saveCloudState(false)},30000);
+window.addEventListener('online',()=>{if(cloudUser&&cloudPending&&!cloudConflict)saveCloudState(false)});
+setInterval(()=>{if(cloudUser&&cloudPending&&!cloudConflict&&!cloudBusy)saveCloudState(false)},30000);
 
 </script>
 <script id="calcTooltipScript">
