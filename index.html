@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>VM Private Capital — Wealth Studio v8.6.9</title>
+<title>VM Private Capital — Wealth Studio v8.6.10</title>
 <style>
 
 :root{
@@ -2036,7 +2036,7 @@ html[data-theme="dark"]:is([data-vm-glass="aurora"],[data-vm-glass="ice"],[data-
       <a class="mobile-more-item" href="./fitness/"><span class="mi">↗</span><span><b>Fitness Studio</b><small>Private Suite</small></span><span class="arrow">›</span></a>
       <a class="mobile-more-item" id="suiteMiningMore" href="https://mining-finance.viktor-morozow.workers.dev/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer" title="Открыть Mining Finance в новой вкладке" aria-label="Mining Finance — открыть в новой вкладке"><span class="mi" aria-hidden="true">⛏</span><span><b>Mining Finance</b><small>Фермы, доходы и расходы</small></span><span class="arrow" aria-hidden="true">↗</span></a>
     </div>
-    <div class="mobile-card-sub" style="text-align:center;margin:14px 0 0">VM Wealth Studio <span id="mobileVersionLabel">v8.6.9</span></div>
+    <div class="mobile-card-sub" style="text-align:center;margin:14px 0 0">VM Wealth Studio <span id="mobileVersionLabel">v8.6.10</span></div>
   </aside>
   <div id="mobileChartTooltip" class="mobile-chart-tooltip" role="tooltip"></div>
 </div>
@@ -2086,7 +2086,7 @@ html[data-theme="dark"]:is([data-vm-glass="aurora"],[data-vm-glass="ice"],[data-
       <div class="eyebrow">CLOUD SYNC</div>
       <div class="shield-row">
         <div class="shield-icon" id="cloudShieldIcon">○</div>
-        <div class="cloud-card-copy"><b id="cloudSidebarTitle">Проверяю облако…</b><div class="muted small" id="cloudSidebarSub">VM Wealth Studio v8.6.9</div></div>
+        <div class="cloud-card-copy"><b id="cloudSidebarTitle">Проверяю облако…</b><div class="muted small" id="cloudSidebarSub">VM Wealth Studio v8.6.10</div></div>
       </div>
       <button class="btn secondary cloud-account-btn" id="cloudAccountBtn">Вход и синхронизация</button>
     </div>
@@ -2115,7 +2115,7 @@ html[data-theme="dark"]:is([data-vm-glass="aurora"],[data-vm-glass="ice"],[data-
   <main class="main">
     <header class="topbar">
       <div>
-        <div class="eyebrow">PERSONAL CAPITAL CONTROL <span class="app-version-badge">v8.6.9</span></div>
+        <div class="eyebrow">PERSONAL CAPITAL CONTROL <span class="app-version-badge">v8.6.10</span></div>
         <h1 id="viewTitle">Обзор капитала</h1>
         <div id="todayText" class="muted"></div><div class="topbar-subtitle">Планируйте капитал, сравнивайте сценарии и контролируйте будущие выплаты.</div>
       </div>
@@ -2696,7 +2696,7 @@ html[data-theme="dark"]:is([data-vm-glass="aurora"],[data-vm-glass="ice"],[data-
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script>
 
-const APP_VERSION='v8.6.9';
+const APP_VERSION='v8.6.10';
 const BACKUP_SCHEMA_VERSION=2;
 const SUPABASE_URL='https://hlrvwzqwxqmycuttvzbx.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_RBRKa6zqrw7-CW77RW__QQ_vrqebWCp';
@@ -2707,6 +2707,7 @@ const CLOUD_LOCAL_SAVED_AT='vm_cloud_local_saved_at_v1';
 const CLOUD_REVISION_KEY='vm_cloud_revision_v1';
 const CLOUD_BASE_KEY='vm_cloud_base_v2';
 const CLOUD_TAB_DRAFT_KEY='vm_cloud_tab_draft_v2';
+const CLOUD_CONFLICT_TABLE='wealth_sync_conflict_drafts';
 // Only presentation controls, never transactions, balances, or calculation settings.
 const CLOUD_VIEW_FIELDS=new Set(['theme','dashboardRange','dashboardCustomFrom','dashboardCustomTo','nordeaRange','nordeaCustomFrom','nordeaCustomTo','nordeaAccount','aktiaRange','aktiaCustomFrom','aktiaCustomTo','analyticsRange']);
 const uid=()=> (crypto.randomUUID?crypto.randomUUID():'id-'+Date.now()+'-'+Math.random().toString(16).slice(2));
@@ -2973,13 +2974,72 @@ function cloudSharedDraftMatches(previous){
    return !!raw&&cloudFinancialJson(normalizeState(JSON.parse(raw)))===cloudFinancialJson(previous);
  }catch(_e){return false}
 }
+async function cloudConflictDraftId(payload,revision){
+ // The ID binds the exact local draft and its source revision, not the changing remote revision.
+ // It is used only inside the user's existing authenticated Supabase account.
+ if(!globalThis.crypto?.subtle||!globalThis.TextEncoder)throw new Error('Безопасный идентификатор копии недоступен');
+ const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(cloudSortedJson({payload,revision})));
+ return Array.from(new Uint8Array(bytes),x=>x.toString(16).padStart(2,'0')).join('');
+}
+async function readCloudConflictReceipt(user,draftId){
+ const {data,error}=await supabaseClient.from(CLOUD_CONFLICT_TABLE).select('draft_id,created_at,resolved_revision,resolved_at').eq('user_id',user).eq('draft_id',draftId).maybeSingle();
+ if(error)throw error;return data;
+}
+function captureCloudConflictDraft(conflict){
+ if(!conflict?.remote||!cloudUser||!supabaseClient||conflict.captureTask)return null;
+ const user=cloudUser.id,revision=conflict.localRevision,payload=cloudCopy(state),generation=localStateGeneration;
+ conflict.captureState='pending';
+ conflict.captureTask=(async()=>{
+   try{
+     const draftId=await cloudConflictDraftId(payload,revision);
+     if(cloudUser?.id!==user||cloudConflict!==conflict||localStateGeneration!==generation)return null;
+     // Read before insert; the deterministic draft ID also makes a repeated refresh idempotent.
+     let receipt=await readCloudConflictReceipt(user,draftId);
+     if(!receipt){
+       if(cloudUser?.id!==user||cloudConflict!==conflict||localStateGeneration!==generation)return null;
+       const row={user_id:user,draft_id:draftId,local_revision:revision,cloud_revision:conflict.remoteRevision,payload};
+       const {data,error}=await supabaseClient.from(CLOUD_CONFLICT_TABLE).insert(row).select('draft_id,created_at,resolved_revision,resolved_at').maybeSingle();
+       if(error&&String(error.code)!=='23505')throw error;
+       receipt=data||await readCloudConflictReceipt(user,draftId);
+     }
+     if(!receipt||receipt.draft_id!==draftId)throw new Error('Сервер не подтвердил резервную копию');
+     if(cloudUser?.id!==user||cloudConflict!==conflict||localStateGeneration!==generation)return null;
+     conflict.captureState='saved';conflict.draftId=draftId;conflict.capturedGeneration=generation;
+     setCloudStatus('err','Сверка версий',`Локальная версия ${revision??'неизвестна'}, облачная ${conflict.remoteRevision}. Защищённая копия для сверки сохранена. Основная запись не изменена.`);
+     return receipt;
+   }catch(e){
+     if(cloudConflict===conflict&&cloudUser?.id===user){conflict.captureState='error';setCloudStatus('err','Требуется сверка версий','Основная запись не изменена. Не удалось сохранить отдельную облачную копию; локальные данные остаются на устройстве.')}
+     console.warn('Private conflict recovery copy could not be confirmed',e?.code||e?.message||'unknown');return null;
+   }finally{if(cloudConflict===conflict&&conflict.captureState==='pending'){conflict.captureState='error';setCloudStatus('err','Требуется сверка версий','Локальная версия изменилась во время сверки. Данные не перезаписаны; повторите сверку.')}}
+ })();
+ return conflict.captureTask;
+}
+async function checkCloudConflictResolution(){
+ const conflict=cloudConflict,user=cloudUser?.id;
+ if(!conflict||!user||cloudBusy||conflict.captureState!=='saved'||!conflict.draftId||conflict.capturedGeneration!==localStateGeneration)return false;
+ const generation=localStateGeneration;cloudBusy=true;
+ try{
+   const receipt=await readCloudConflictReceipt(user,conflict.draftId);
+   if(!receipt||receipt.resolved_revision===null||receipt.resolved_revision===undefined||!receipt.resolved_at)return false;
+   // Only a server-side reviewer can set the resolution receipt; the client has no permission to update it.
+   const currentDraftId=await cloudConflictDraftId(state,cloudRevision);
+   if(cloudConflict!==conflict||cloudUser?.id!==user||generation!==localStateGeneration||currentDraftId!==conflict.draftId)return false;
+   const remote=await fetchCloudCopy(user);
+   if(!remote||Number(remote.revision)<Number(receipt.resolved_revision)||cloudConflict!==conflict||cloudUser?.id!==user||generation!==localStateGeneration)return false;
+   const outcome=await adoptCloudCopy(remote,{keepViews:true});
+   if(outcome==='adopted'){resumeCloudReaders();toast('Версии сверены. Синхронизация восстановлена.');return true}
+   return false;
+ }catch(e){console.warn('Conflict resolution check failed',e?.code||e?.message||'unknown');return false}
+ finally{cloudBusy=false}
+}
 function setCloudConflict(data,reason=''){
  clearTimeout(cloudSaveTimer);cloudSaveTimer=null;
  cloudPending=true;
  cloudConflict={localRevision:cloudRevision,remoteRevision:data?Number(data.revision):null,remote:data?cloudCopy(data.payload):null,reason};
  writeCloudTabDraft();
  const rev=data?`Локальная версия ${cloudRevision??'неизвестна'}, облачная ${data.revision}. `:'';
- setCloudStatus('err','Требуется сверка версий',rev+'Локальные данные сохранены. Автозапись приостановлена; откройте синхронизацию для сверки.');
+ setCloudStatus('err','Требуется сверка версий',rev+'Локальные данные сохранены. Автозапись приостановлена; выполняется защищённая сверка.');
+ if(data&&cloudConflict.remote)captureCloudConflictDraft(cloudConflict);
  return 'conflict';
 }
 async function adoptCloudCopy(data,{keepViews=false}={}){
@@ -3071,7 +3131,7 @@ function setCloudStatus(kind,title,sub=''){
  const icon=q('cloudShieldIcon'),t=q('cloudSidebarTitle'),s=q('cloudSidebarSub'),mode=q('modeStripText');
  if(icon){icon.textContent=kind==='ok'?'✓':kind==='busy'?'↻':kind==='err'?'!':'○';icon.className='shield-icon '+(kind==='ok'?'cloud-ok':kind==='err'?'cloud-err':kind==='busy'?'cloud-busy':'')}
  if(t)t.textContent=title;
- if(s)s.textContent=sub||'VM Wealth Studio v8.6.9';
+ if(s)s.textContent=sub||'VM Wealth Studio v8.6.10';
  if(mode)mode.textContent=cloudUser?'Облако + локальная копия':'Локальная копия';
 }
 function cloudTimeText(){
@@ -3512,7 +3572,7 @@ async function pullCloudIfNewer(){
 function startCloudPulling(){
   clearInterval(cloudPullTimer);clearInterval(bankAutoPullTimer);
   if(!cloudUser)return;
-  cloudPullTimer=setInterval(()=>pullCloudIfNewer(),15000);
+  cloudPullTimer=setInterval(()=>cloudConflict?checkCloudConflictResolution():pullCloudIfNewer(),15000);
   bankAutoPullTimer=setInterval(()=>pullBankAutoImports({showToast:false}),60000);
   clearInterval(btcDailyCacheTimer);btcDailyCacheTimer=setInterval(()=>pullBtcDailyCache(),15*60000);
 }
@@ -3664,7 +3724,7 @@ function openCloudModal(){
      <div class="cloud-user-line"><span>Аккаунт</span><b>${esc(cloudUser.email||'Пользователь')}</b></div>
      <div class="cloud-user-line"><span>Последняя синхронизация</span><b>${esc(cloudTimeText())}</b></div>
      <div class="cloud-safe-note">Данные хранятся в вашей приватной строке Supabase. В браузере также остаётся локальная резервная копия.</div>
-      ${cloudConflict?`<div class="note"><b>Конфликт сохранения</b><div>Локальная версия: ${esc(cloudConflict.localRevision??'неизвестна')} · облачная: ${esc(cloudConflict.remoteRevision??'не прочитана')}</div><div>Автоматическая запись остановлена. ${cloudConflict.remote?`Отличаются разделы: ${esc(cloudDifferentSections(state,normalizeState(cloudCopy(cloudConflict.remote))).join(', ')||'только представление')}.`:'Нажмите «Повторить сверку».'}</div><div>Две различающиеся финансовые версии не объединяются без подтверждения.</div></div>`:''}
+      ${cloudConflict?`<div class="note"><b>Конфликт сохранения</b><div>Локальная версия: ${esc(cloudConflict.localRevision??'неизвестна')} · облачная: ${esc(cloudConflict.remoteRevision??'не прочитана')}</div><div>Автоматическая запись остановлена. ${cloudConflict.remote?`Отличаются разделы: ${esc(cloudDifferentSections(state,normalizeState(cloudCopy(cloudConflict.remote))).join(', ')||'только представление')}.`:'Нажмите «Повторить сверку».'}</div><div>${cloudConflict.captureState==='saved'?'Защищённая копия для сверки сохранена в вашем облаке.':cloudConflict.captureState==='error'?'Копия остаётся на этом устройстве. Повторите сверку.':'Готовится отдельная защищённая копия для сверки.'}</div><div>Две различающиеся финансовые версии не объединяются без подтверждения.</div></div>`:''}
       <div id="cloudModalMessage" class="cloud-modal-message"></div>
       <div class="cloud-action-grid">
         <button class="btn primary" id="cloudSaveNow">${cloudConflict?'Повторить сверку':'Сохранить сейчас'}</button>
