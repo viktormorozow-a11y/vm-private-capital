@@ -2061,6 +2061,11 @@ html[data-theme="dark"]:is([data-vm-glass="aurora"],[data-vm-glass="ice"],[data-
       <span><small>PRIVATE SUITE</small><b>FITNESS STUDIO</b></span>
       <strong>→</strong>
     </a>
+    <a class="mobile-suite-link" id="vacMobile" href="#vac" style="display:none" title="Открыть Viktor AI Center">
+      <span class="mobile-suite-heart">↗</span>
+      <span><small>PRIVATE SUITE</small><b>VIKTOR AI CENTER</b></span>
+      <strong>→</strong>
+    </a>
     <a class="mobile-suite-link" id="suiteMiningMobile" href="https://mining-finance.viktor-morozow.workers.dev/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer" title="Открыть Mining Finance в новой вкладке" aria-label="Mining Finance — открыть в новой вкладке">
       <span class="mobile-suite-heart" aria-hidden="true">⛏</span>
       <span><small>PRIVATE SUITE</small><b>MINING FINANCE</b></span>
@@ -2101,6 +2106,11 @@ html[data-theme="dark"]:is([data-vm-glass="aurora"],[data-vm-glass="ice"],[data-
       <a class="suite-switch-link" id="suiteFitnessDesktop" href="./fitness/" title="Открыть Fitness Studio">
         <span class="suite-icon">↗</span>
         <span style="flex:1">FITNESS STUDIO</span>
+        <span>→</span>
+      </a>
+    <a class="suite-switch-link" id="vacDesktop" href="#vac" style="display:none" title="Открыть Viktor AI Center">
+        <span class="suite-icon">↗</span>
+        <span style="flex:1">VIKTOR AI CENTER</span>
         <span>→</span>
       </a>
       <a class="suite-switch-link" id="suiteMiningDesktop" href="https://mining-finance.viktor-morozow.workers.dev/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer" title="Открыть Mining Finance в новой вкладке" aria-label="Mining Finance — открыть в новой вкладке">
@@ -3215,6 +3225,7 @@ function applyWealthSuiteAccess(access){
  const visibility={
    suiteHrtMobile:!!cloudModuleAccess.hrt,
    suiteHrtDesktop:!!cloudModuleAccess.hrt,
+   vacDesktop:!!cloudModuleAccess.wealth, vacMobile:!!cloudModuleAccess.wealth,
    suiteFitnessMobile:!!cloudModuleAccess.fitness,
    suiteFitnessDesktop:!!cloudModuleAccess.fitness
  };
@@ -7723,6 +7734,43 @@ document.addEventListener('scroll',()=>close(),{capture:true,passive:true});
     const legacy=document.getElementById(id);
     if(legacy)legacy.hidden=true;
   });
+})();
+</script>
+<dialog id="vacShell" style="padding:0;border:0;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:#f4f6fa;color:#142442">
+<div style="display:flex;align-items:center;justify-content:space-between;padding:0 16px;height:50px;background:#102851;color:white;font:600 14px system-ui"><span>Viktor AI Center</span><button type="button" style="background:transparent;color:white;border:1px solid #879abc;border-radius:10px;padding:7px" id="vacBack">← Wealth Studio</button></div>
+<div id="vacBody" style="height:calc(100% - 50px);font:16px system-ui"></div>
+</dialog>
+<script>
+(()=>{
+ const shell=document.getElementById('vacShell'),body=document.getElementById('vacBody');
+ let request=0;
+ function close(){request++;body.replaceChildren();if(shell.open)shell.close()}
+ shell.addEventListener('cancel',close);
+ window.addEventListener('pagehide',close);
+ document.getElementById('vacBack').onclick=close;
+ async function show(event){
+  event.preventDefault();
+  const ticket=++request;
+  body.textContent='Проверяем доступ…';
+  shell.showModal();
+  try{
+   const {data,error}=await supabaseClient.auth.getUser();
+   if(error||!data.user||data.user.id!==cloudUser?.id||!cloudModuleAccess?.wealth)throw Error();
+   const result=await supabaseClient.from('vac_demo').select('panel').eq('owner_id',data.user.id).single();
+   if(ticket!==request||!shell.open)return;
+   if(result.error||!result.data?.panel||data.user.id!==cloudUser?.id||!cloudModuleAccess?.wealth)throw Error();
+   const frame=document.createElement('iframe');
+   frame.title='Viktor AI Center';
+   frame.setAttribute('sandbox','allow-scripts');
+   frame.style.cssText='display:block;width:100%;height:100%;border:0';
+   frame.srcdoc=result.data.panel;
+   body.replaceChildren(frame);
+  }catch{if(ticket===request)body.textContent='Доступ не подтверждён. Вернитесь в Wealth Studio и проверьте вход.'}
+ }
+ for(const id of ['vacDesktop','vacMobile'])document.getElementById(id).onclick=show;
+ if(typeof supabaseClient!=='undefined'&&supabaseClient)supabaseClient.auth.onAuthStateChange((event,session)=>{
+  if(shell.open&&(!session||session.user.id!==cloudUser?.id))close()
+ });
 })();
 </script>
 </body>
