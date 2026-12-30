@@ -2023,7 +2023,7 @@ html[data-theme="dark"]:is([data-vm-glass="aurora"],[data-vm-glass="ice"],[data-
     <div class="mobile-sheet-handle"></div>
     <div class="mobile-sheet-head"><div><div class="mobile-kicker">VM PRIVATE CAPITAL</div><h3>Ещё</h3></div><button type="button" class="mobile-icon-btn" id="mobileMoreClose" aria-label="Закрыть">×</button></div>
     <div class="mobile-more-grid">
-      <button type="button" class="mobile-more-item" style="display:none" id="vacMore"><span class="mi">✧</span><span><b>Viktor AI Center</b><small>Задачи и помощник</small></span><span class="arrow">›</span></button>
+      <button type="button" class="mobile-more-item" id="vacMore"><span class="mi">✧</span><span><b>Viktor AI Center</b><small>Задачи и помощник</small></span><span class="arrow">›</span></button>
       <button type="button" class="mobile-more-item" data-mobile-dest="nordea"><span class="mi">N</span><span><b>Nordea</b><small>Счета, позиции и история</small></span><span class="arrow">›</span></button>
       <button type="button" class="mobile-more-item" data-mobile-dest="aktia"><span class="mi">A</span><span><b>Aktia</b><small>Oy, Personal и сравнение доходности</small></span><span class="arrow">›</span></button>
       <button type="button" class="mobile-more-item" data-mobile-dest="crypto"><span class="mi">₿</span><span><b>BTC / Crypto</b><small>Кошельки, история и расчёты</small></span><span class="arrow">›</span></button>
@@ -3227,7 +3227,7 @@ function applyWealthSuiteAccess(access){
  const visibility={
    suiteHrtMobile:!!cloudModuleAccess.hrt,
    suiteHrtDesktop:!!cloudModuleAccess.hrt,
-   vacMore:!!cloudModuleAccess.wealth, vacNav:!!cloudModuleAccess.wealth,
+   vacNav:!!cloudModuleAccess.wealth,
    vacDesktop:!!cloudModuleAccess.wealth, vacMobile:!!cloudModuleAccess.wealth,
    suiteFitnessMobile:!!cloudModuleAccess.fitness,
    suiteFitnessDesktop:!!cloudModuleAccess.fitness
@@ -7771,6 +7771,24 @@ document.addEventListener('scroll',()=>close(),{capture:true,passive:true});
   }catch{if(ticket===request)body.textContent='Доступ не подтверждён. Вернитесь в Wealth Studio и проверьте вход.'}
  }
  for(const id of ['vacDesktop','vacMobile','vacMore','vacNav'])document.getElementById(id).onclick=show;
+ if(new URLSearchParams(location.search).get('open')==='viktor-ai-center'){
+  const gate=document.querySelector('#authGate .auth-gate-title');
+  const app=document.getElementById('appShell');
+  const title=gate.textContent;
+  gate.textContent='Viktor AI Center';
+  function enter(){
+   if(app.classList.contains('auth-hidden')||!cloudModuleAccess?.wealth||!cloudUser)return;
+   observer.disconnect();
+   gate.textContent=title;
+   const dest=new URL(location.href);
+   dest.searchParams.delete('open');
+   history.replaceState(history.state,'',dest);
+   document.getElementById('vacMore').click();
+  }
+  const observer=new MutationObserver(enter);
+  observer.observe(app,{attributes:true,attributeFilter:['class']});
+  enter();
+ }
  if(typeof supabaseClient!=='undefined'&&supabaseClient)supabaseClient.auth.onAuthStateChange((event,session)=>{
   if(shell.open&&(!session||session.user.id!==cloudUser?.id))close()
  });
