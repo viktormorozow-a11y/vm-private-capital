@@ -2023,6 +2023,7 @@ html[data-theme="dark"]:is([data-vm-glass="aurora"],[data-vm-glass="ice"],[data-
     <div class="mobile-sheet-handle"></div>
     <div class="mobile-sheet-head"><div><div class="mobile-kicker">VM PRIVATE CAPITAL</div><h3>Ещё</h3></div><button type="button" class="mobile-icon-btn" id="mobileMoreClose" aria-label="Закрыть">×</button></div>
     <div class="mobile-more-grid">
+      <button type="button" class="mobile-more-item" style="display:none" id="vacMore"><span class="mi">✧</span><span><b>Viktor AI Center</b><small>Задачи и помощник</small></span><span class="arrow">›</span></button>
       <button type="button" class="mobile-more-item" data-mobile-dest="nordea"><span class="mi">N</span><span><b>Nordea</b><small>Счета, позиции и история</small></span><span class="arrow">›</span></button>
       <button type="button" class="mobile-more-item" data-mobile-dest="aktia"><span class="mi">A</span><span><b>Aktia</b><small>Oy, Personal и сравнение доходности</small></span><span class="arrow">›</span></button>
       <button type="button" class="mobile-more-item" data-mobile-dest="crypto"><span class="mi">₿</span><span><b>BTC / Crypto</b><small>Кошельки, история и расчёты</small></span><span class="arrow">›</span></button>
@@ -2073,6 +2074,7 @@ html[data-theme="dark"]:is([data-vm-glass="aurora"],[data-vm-glass="ice"],[data-
     </a>
 
     <nav id="nav">
+      <button type="button" class="nav-item" id="vacNav" style="display:none"><span>✧</span> Viktor AI Center</button>
       <button class="nav-item active" data-view="dashboard"><span>⌂</span> Планирование</button>
       <button class="nav-item" data-view="portfolios"><span>◇</span> Портфель</button>
       <button class="nav-item" data-view="nordea"><span>N</span> Nordea</button>
@@ -3225,6 +3227,7 @@ function applyWealthSuiteAccess(access){
  const visibility={
    suiteHrtMobile:!!cloudModuleAccess.hrt,
    suiteHrtDesktop:!!cloudModuleAccess.hrt,
+   vacMore:!!cloudModuleAccess.wealth, vacNav:!!cloudModuleAccess.wealth,
    vacDesktop:!!cloudModuleAccess.wealth, vacMobile:!!cloudModuleAccess.wealth,
    suiteFitnessMobile:!!cloudModuleAccess.fitness,
    suiteFitnessDesktop:!!cloudModuleAccess.fitness
@@ -7767,7 +7770,7 @@ document.addEventListener('scroll',()=>close(),{capture:true,passive:true});
    body.replaceChildren(frame);
   }catch{if(ticket===request)body.textContent='Доступ не подтверждён. Вернитесь в Wealth Studio и проверьте вход.'}
  }
- for(const id of ['vacDesktop','vacMobile'])document.getElementById(id).onclick=show;
+ for(const id of ['vacDesktop','vacMobile','vacMore','vacNav'])document.getElementById(id).onclick=show;
  if(typeof supabaseClient!=='undefined'&&supabaseClient)supabaseClient.auth.onAuthStateChange((event,session)=>{
   if(shell.open&&(!session||session.user.id!==cloudUser?.id))close()
  });
